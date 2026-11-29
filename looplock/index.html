@@ -148,7 +148,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #sset .srow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:rgba(255,255,255,.82);margin:8px 0}
 html,body{touch-action:manipulation;overscroll-behavior:none}
 input,select,textarea{font-size:16px}
-#xLuRow.dim{opacity:.35}
+#xLuRow.dim,#xLdRow.dim{opacity:.35}
 #xset .sheet{max-height:92vh;overflow-y:auto}
 #svsheet{position:fixed;inset:0;z-index:30;background:rgba(49,48,67,.75);display:flex;align-items:flex-end;justify-content:center}
 #svsheet .sheet{width:100%;max-width:560px;background:#424C60;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:1px solid var(--line)}
@@ -311,6 +311,7 @@ input,select,textarea{font-size:16px}
   <div class="sitem"><b>1. Offset first</b>The offset shortens the end of the file by the length of the app's pause, so the next downbeat lands on time. Hold the button, change the offset, export, post it privately and listen to it loop.</div>
   <div class="sitem"><b>2. Listen to passes 2, 3 and 4</b>Apps often treat the first pass differently. If the beat comes back late, raise the offset. If it comes back early, lower it. Go in 10 ms steps, then 2 or 3 ms steps once it's close.</div>
   <div class="sitem"><b>3. Seam Quietest</b>Starts and ends the file at the quietest spot in your loop, so the app's pause lands where the beat is already quiet. It also keeps the first 50 ms of the file quiet, because Instagram mutes about the first 45 ms every time it restarts.</div>
+  <div class="sitem"><b>Seam Lead-in</b>Starts the file a little before your loop point (60 ms to start, in whole video frames, so 60 becomes 67 at 30 fps). Instagram mutes the first 45 ms of every loop, so with Lead-in it mutes the end of your last bar instead of the kick on the one. Your loop length and timing don't change.</div>
   <div class="sitem"><b>4. Master</b>Loop Lock Master cleans the low end, adds phone speaker presence, glues the beat and sets it to the loudness you pick, with peaks held at -1 dB so the app's re-encode can't clip. -14 to -12 is the sweet spot. Leave it off for Photos if you'll master elsewhere.</div>
   <div class="sitem"><b>Attack, release, crossfade</b>Small pop fixers. With Seam Quietest they barely matter. They help most with Seam set to Loop start or when a sound sits right on the cut. Release and attack only work when the offset is above 0.</div>
   <div class="sitem"><b>Tested Instagram settings</b>Offset 178, crossfade 4, Seam Quietest, attack 0, release 10, Master on at -13.</div>
@@ -357,6 +358,7 @@ input,select,textarea{font-size:16px}
   <div class="xrow"><span>Offset</span><input type="range" id="xOffR" min="0" max="300" step="1"><input type="number" id="xOff" min="0" max="300" inputmode="numeric"></div>
   <div class="xrow"><span>Crossfade</span><input type="range" id="xXfR" min="0" max="100" step="1"><input type="number" id="xXf" min="0" max="100" inputmode="numeric"></div>
   <div class="xrow" style="grid-template-columns:86px 1fr"><span>Seam</span><div class="chips" id="xSeamChips"></div></div>
+  <div class="xrow" id="xLdRow"><span>Lead-in</span><input type="range" id="xLdR" min="0" max="200" step="1"><input type="number" id="xLd" min="0" max="200" step="1" inputmode="numeric"></div>
   <div class="xrow"><span>Attack</span><input type="range" id="xAtR" min="0" max="50" step="1"><input type="number" id="xAt" min="0" max="50" inputmode="numeric"></div>
   <div class="xrow"><span>Release</span><input type="range" id="xRlR" min="0" max="200" step="1"><input type="number" id="xRl" min="0" max="200" inputmode="numeric"></div>
   <div class="xrow" style="grid-template-columns:86px 1fr" id="xFrRow"><span>Framing</span><div class="chips" id="xFrChips"></div></div>
@@ -3212,7 +3214,8 @@ function exportAudio(pl){
   eqLoop(full,sr);
   if(S.master) masterLoop(full,sr,S.masterLu!=null?S.masterLu:-14);
   else if(S.eq&&(S.eq.lo>0||S.eq.mi>0||S.eq.hi>0)){ let pk=0; for(const c of full) for(let i=0;i<c.length;i++){ const a=Math.abs(c[i]); if(a>pk) pk=a; } if(pk>0.98){ const g=0.98/pk; for(const c of full) for(let i=0;i<c.length;i++) c[i]*=g; } }
-  if(S.seamSpot==='auto'){
+  if(S.seamSpot==='lead'){ const kl=Math.round((S.lead!=null?S.lead:60)/1000*pl.fps); if(kl>0) k=((pl.N0-kl)%pl.N0+pl.N0)%pl.N0; }
+  else if(S.seamSpot==='auto'){
     // energy of the stretch just before each frame boundary; the phone fills about this much with silence
     const Gs=Math.max(Math.round(sr*0.03),Math.round((Math.max(S.gap,60)+(S.release||0))/1000*sr)), m=full[0], cs=new Float64Array(Lf+1);
     for(let i=0;i<Lf;i++){ let v=m[i]*m[i]; if(full[1]) v+=full[1][i]*full[1][i]; cs[i+1]=cs[i]+v; }
@@ -3304,21 +3307,21 @@ $('#sCalFile').onchange=async e=>{
 $('#setB').onclick=()=>{ $('#sFps').textContent=fmtFps(S.fps)+' fps'; $('#sset').classList.remove('hide'); $('#sset').scrollTop=0; };
 $('#sClose').onclick=()=>$('#sset').classList.add('hide');
 $('#sFps').onclick=()=>{ cycleFps(); $('#sFps').textContent=fmtFps(S.fps)+' fps'; };
-$('#sReset').onclick=()=>{ XS={gen:{off:0,xf:5,at:2,rl:4,seam:'start',mst:false,lu:-14},ig:{off:178,xf:4,at:0,rl:10,seam:'auto',mst:true,lu:-13},yt:{off:115,xf:4,at:0,rl:10,seam:'auto',mst:true,lu:-14},tt:{off:0,xf:4,at:2,rl:4,seam:'start',mst:true,lu:-13}}; saveXS(); xLabel(); render(); toast('Export buttons reset'); };
+$('#sReset').onclick=()=>{ XS={gen:{off:0,xf:5,at:2,rl:4,seam:'start',mst:false,lu:-14},ig:{off:178,xf:4,at:0,rl:10,seam:'lead',lead:60,mst:true,lu:-13},yt:{off:115,xf:4,at:0,rl:10,seam:'lead',lead:60,mst:true,lu:-14},tt:{off:0,xf:4,at:2,rl:4,seam:'start',mst:true,lu:-13}}; saveXS(); xLabel(); render(); toast('Export buttons reset'); };
 /* quick export buttons: tap exports with that button's own offset and crossfade, then opens the share sheet.
    Hold a button to change its numbers; they're saved on this phone. */
 const XB={gen:{name:'Export',fmt:null,plat:null},ig:{name:'Instagram',fmt:'916',plat:'Instagram'},yt:{name:'YouTube Shorts',fmt:'916',plat:'Shorts'},tt:{name:'TikTok',fmt:'916',plat:'TikTok'}};
-var XS={gen:{off:0,xf:5,at:2,rl:4,seam:'start',mst:false,lu:-14},ig:{off:178,xf:4,at:0,rl:10,seam:'auto',mst:true,lu:-13},yt:{off:115,xf:4,at:0,rl:10,seam:'auto',mst:true,lu:-14},tt:{off:0,xf:4,at:2,rl:4,seam:'start',mst:true,lu:-13}};
-try{ const v=JSON.parse(localStorage.getItem('ll_xbtn')||'null'); if(v) for(const k in XS) if(v[k]) XS[k]={off:clamp(+v[k].off||0,0,300),xf:clamp(+v[k].xf||0,0,100),at:clamp(v[k].at!=null?+v[k].at:2,0,50),rl:clamp(v[k].rl!=null?+v[k].rl:4,0,200),seam:v[k].seam==='auto'?'auto':'start',mst:v[k].mst!=null?!!v[k].mst:XS[k].mst,frame:v[k].frame==='fill'?'fill':'fit',lu:clamp(v[k].lu!=null?+v[k].lu:XS[k].lu,-20,-6)}; }catch(_){}
+var XS={gen:{off:0,xf:5,at:2,rl:4,seam:'start',mst:false,lu:-14},ig:{off:178,xf:4,at:0,rl:10,seam:'lead',lead:60,mst:true,lu:-13},yt:{off:115,xf:4,at:0,rl:10,seam:'lead',lead:60,mst:true,lu:-14},tt:{off:0,xf:4,at:2,rl:4,seam:'start',mst:true,lu:-13}};
+try{ const v=JSON.parse(localStorage.getItem('ll_xbtn')||'null'); if(v) for(const k in XS) if(v[k]) XS[k]={off:clamp(+v[k].off||0,0,300),xf:clamp(+v[k].xf||0,0,100),at:clamp(v[k].at!=null?+v[k].at:2,0,50),rl:clamp(v[k].rl!=null?+v[k].rl:4,0,200),seam:['auto','lead'].includes(v[k].seam)?v[k].seam:'start',lead:clamp(v[k].lead!=null?+v[k].lead:(XS[k].lead!=null?XS[k].lead:60),0,200),mst:v[k].mst!=null?!!v[k].mst:XS[k].mst,frame:v[k].frame==='fill'?'fill':'fit',lu:clamp(v[k].lu!=null?+v[k].lu:XS[k].lu,-20,-6)}; }catch(_){}
 function saveXS(){ try{ localStorage.setItem('ll_xbtn',JSON.stringify(XS)); }catch(_){} }
-const xSmall=k=>[XS[k].off,XS[k].xf].join('·')+(XS[k].seam==='auto'?'·Q':'')+(XS[k].mst?'·M':'')+(k!=='gen'&&XS[k].frame==='fill'?'·F':'');
+const xSmall=k=>[XS[k].off,XS[k].xf].join('·')+(XS[k].seam==='auto'?'·Q':XS[k].seam==='lead'?'·L'+(XS[k].lead!=null?XS[k].lead:60):'')+(XS[k].mst?'·M':'')+(k!=='gen'&&XS[k].frame==='fill'?'·F':'');
 function xLabel(){ $$('#exrow button').forEach(b=>{ b.querySelector('small').textContent=xSmall(b.dataset.x); }); }
 async function quickExport(k){
   if(!S.buf||S.busy) return;
   if(S.mode==='all') stop();
-  const cfg=XB[k], keep={fmt:S.fmt,fit:S.fit,gap:S.gap,fade:S.fade,platform:S.platform,attack:S.attack,release:S.release,seamSpot:S.seamSpot,master:S.master,masterLu:S.masterLu};
+  const cfg=XB[k], keep={fmt:S.fmt,fit:S.fit,gap:S.gap,fade:S.fade,platform:S.platform,attack:S.attack,release:S.release,seamSpot:S.seamSpot,lead:S.lead,master:S.master,masterLu:S.masterLu};
   if(cfg.fmt){ S.fmt=cfg.fmt; S.fit=XS[k].frame==='fill'?'cover':'fit'; }
-  S.gap=XS[k].off; S.fade=XS[k].xf; S.attack=XS[k].at; S.release=XS[k].rl; S.seamSpot=XS[k].seam||'start'; S.master=!!XS[k].mst; S.masterLu=XS[k].lu; S.xBusy=k; render();
+  S.gap=XS[k].off; S.fade=XS[k].xf; S.attack=XS[k].at; S.release=XS[k].rl; S.seamSpot=XS[k].seam||'start'; S.lead=XS[k].lead!=null?XS[k].lead:60; S.master=!!XS[k].mst; S.masterLu=XS[k].lu; S.xBusy=k; render();
   const blob=await runExport();
   Object.assign(S,keep); S.xBusy=null; render();
   if(!blob){ toast(S.status||'Export failed',S.status==='Export stopped.'?1800:4500); return; }
@@ -3329,22 +3332,23 @@ async function quickExport(k){
 }
 let xEdit=null;
 S.xSeam='start';
-buildChips('#xSeamChips',[['start','Loop start'],['auto','Quietest']],()=>S.xSeam,v=>{ S.xSeam=v; });
+buildChips('#xSeamChips',[['start','Loop start'],['lead','Lead-in'],['auto','Quietest']],()=>S.xSeam,v=>{ S.xSeam=v; $('#xLdRow').classList.toggle('dim',v!=='lead'); });
+$('#xLdR').oninput=()=>$('#xLd').value=$('#xLdR').value; $('#xLd').oninput=()=>$('#xLdR').value=clamp(+$('#xLd').value||0,0,200);
 S.xMst='off';
 S.xFr='fit';
 buildChips('#xFrChips',[['fit','Whole picture'],['fill','Fill screen']],()=>S.xFr,v=>{ S.xFr=v; });
 buildChips('#xMstChips',[['off','No'],['on','Loop Lock master']],()=>S.xMst,v=>{ S.xMst=v; $('#xLuRow').classList.toggle('dim',v!=='on'); });
 $('#xLuR').oninput=()=>$('#xLu').value=$('#xLuR').value; $('#xLu').oninput=()=>$('#xLuR').value=clamp(+$('#xLu').value||-14,-20,-6);
 function openXset(k){ xEdit=k; $('#xsetT').textContent=XB[k].name.toUpperCase()+' EXPORT SETTINGS';
-  $('#xOff').value=$('#xOffR').value=XS[k].off; $('#xXf').value=$('#xXfR').value=XS[k].xf; $('#xAt').value=$('#xAtR').value=XS[k].at; S.xSeam=XS[k].seam||'start'; syncChips('#xSeamChips'); $('#xRl').value=$('#xRlR').value=XS[k].rl; S.xMst=XS[k].mst?'on':'off'; syncChips('#xMstChips'); S.xFr=XS[k].frame==='fill'?'fill':'fit'; syncChips('#xFrChips'); $('#xFrRow').classList.toggle('hide',k==='gen'); $('#xLu').value=$('#xLuR').value=XS[k].lu; $('#xLuRow').classList.toggle('dim',!XS[k].mst); $('#xset').classList.remove('hide'); }
+  $('#xOff').value=$('#xOffR').value=XS[k].off; $('#xXf').value=$('#xXfR').value=XS[k].xf; $('#xAt').value=$('#xAtR').value=XS[k].at; S.xSeam=XS[k].seam||'start'; syncChips('#xSeamChips'); $('#xLd').value=$('#xLdR').value=XS[k].lead!=null?XS[k].lead:60; $('#xLdRow').classList.toggle('dim',S.xSeam!=='lead'); $('#xRl').value=$('#xRlR').value=XS[k].rl; S.xMst=XS[k].mst?'on':'off'; syncChips('#xMstChips'); S.xFr=XS[k].frame==='fill'?'fill':'fit'; syncChips('#xFrChips'); $('#xFrRow').classList.toggle('hide',k==='gen'); $('#xLu').value=$('#xLuR').value=XS[k].lu; $('#xLuRow').classList.toggle('dim',!XS[k].mst); $('#xset').classList.remove('hide'); }
 $('#xAtR').oninput=()=>$('#xAt').value=$('#xAtR').value; $('#xRlR').oninput=()=>$('#xRl').value=$('#xRlR').value;
 $('#xAt').oninput=()=>$('#xAtR').value=clamp(+$('#xAt').value||0,0,50); $('#xRl').oninput=()=>$('#xRlR').value=clamp(+$('#xRl').value||0,0,200);
 $('#xOffR').oninput=()=>$('#xOff').value=$('#xOffR').value; $('#xXfR').oninput=()=>$('#xXf').value=$('#xXfR').value;
 $('#xOff').oninput=()=>$('#xOffR').value=clamp(+$('#xOff').value||0,0,300); $('#xXf').oninput=()=>$('#xXfR').value=clamp(+$('#xXf').value||0,0,100);
 $('#xCancel').onclick=()=>{ $('#xset').classList.add('hide'); xEdit=null; };
 $('#xset').addEventListener('pointerdown',e=>{ if(e.target.id==='xset') $('#xCancel').click(); });
-$('#xSave').onclick=()=>{ if(!xEdit) return; XS[xEdit]={off:Math.round(clamp(+$('#xOff').value||0,0,300)),xf:Math.round(clamp(+$('#xXf').value||0,0,100)),at:Math.round(clamp(+$('#xAt').value||0,0,50)),rl:Math.round(clamp(+$('#xRl').value||0,0,200)),seam:S.xSeam||'start',mst:S.xMst==='on',frame:S.xFr==='fill'?'fill':'fit',lu:Math.round(clamp(+$('#xLu').value||-14,-20,-6)*2)/2};
-  saveXS(); xLabel(); $('#xset').classList.add('hide'); toast(XB[xEdit].name+': offset '+XS[xEdit].off+', crossfade '+XS[xEdit].xf+', attack '+XS[xEdit].at+', release '+XS[xEdit].rl+' ms, seam '+(XS[xEdit].seam==='auto'?'quietest':'loop start')+(XS[xEdit].mst?', master '+XS[xEdit].lu+' LUFS':', no master')+'. Saved.'); xEdit=null; };
+$('#xSave').onclick=()=>{ if(!xEdit) return; XS[xEdit]={off:Math.round(clamp(+$('#xOff').value||0,0,300)),xf:Math.round(clamp(+$('#xXf').value||0,0,100)),at:Math.round(clamp(+$('#xAt').value||0,0,50)),rl:Math.round(clamp(+$('#xRl').value||0,0,200)),seam:S.xSeam||'start',lead:Math.round(clamp(+$('#xLd').value||0,0,200)),mst:S.xMst==='on',frame:S.xFr==='fill'?'fill':'fit',lu:Math.round(clamp(+$('#xLu').value||-14,-20,-6)*2)/2};
+  saveXS(); xLabel(); $('#xset').classList.add('hide'); toast(XB[xEdit].name+': offset '+XS[xEdit].off+', crossfade '+XS[xEdit].xf+', attack '+XS[xEdit].at+', release '+XS[xEdit].rl+' ms, seam '+(XS[xEdit].seam==='auto'?'quietest':XS[xEdit].seam==='lead'?'lead-in '+XS[xEdit].lead+' ms':'loop start')+(XS[xEdit].mst?', master '+XS[xEdit].lu+' LUFS':', no master')+'. Saved.'); xEdit=null; };
 $$('#exrow button').forEach(b=>{
   let t=null, held=false;
   b.addEventListener('pointerdown',e=>{ held=false; clearTimeout(t); t=setTimeout(()=>{ held=true; openXset(b.dataset.x); },500); });
@@ -3454,7 +3458,7 @@ async function exportExact(W,H,vcfg,acfg,opt){
   try{ const t=await decodeAB(await out.arrayBuffer()); const d=t.getChannelData(0); for(let i=0;i<d.length;i+=5){ const a=d[i]<0?-d[i]:d[i]; if(a>mx) mx=a; } }
   catch(e){ throw new Error('exported audio could not be read back'); }
   if(srcPeak>0.01&&mx<srcPeak*0.05) throw new Error('exported audio is silent');
-  S.lastSeamNote=S.seamSpot==='auto'?'file starts '+Math.round(k/fps*1000)+' ms into the loop, at its quietest spot':'';
+  S.lastSeamNote=S.seamSpot==='auto'?'file starts '+Math.round(k/fps*1000)+' ms into the loop, at its quietest spot':S.seamSpot==='lead'&&k?'file starts '+Math.round((pl.N0-k)/fps*1000)+' ms before the loop point':'';
   prog(1,'');
   return out;
 }
