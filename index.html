@@ -257,7 +257,6 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 #tfxAmts .ctl label{width:74px}
 .tvLab{font-size:10px;letter-spacing:.1em;opacity:.8;margin:9px 0 0}
 .tvH{font-size:10px;letter-spacing:.12em;opacity:.8;margin:10px 0 5px}
-.tvH span{opacity:.6;letter-spacing:0}
 .tvGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tvGrid.c3{grid-template-columns:repeat(3,1fr)}.tvGrid.c5{grid-template-columns:repeat(5,1fr)}
 .tvGrid button{padding:10px 0;font-size:11px;font-weight:700}
@@ -278,7 +277,6 @@ button.danger{background:var(--fire);color:var(--ink);font-weight:700}
 /* type picker */
 #typePick{z-index:30}
 .tpT{font-size:15px;font-weight:700;margin-bottom:4px}
-.tpSub{font-size:11px;opacity:.75;margin-bottom:10px;line-height:1.5}
 .tpGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
 .tpGrid button{padding:14px 6px;font-size:13px;font-weight:700;border-radius:12px;gap:8px;justify-content:flex-start;padding-left:14px}
 .tpGrid button i{font-style:normal;display:inline-flex;width:30px;height:30px;border-radius:8px;align-items:center;justify-content:center;color:#fff;font-size:13px;box-shadow:0 0 0 1px rgba(255,255,255,.22)}
@@ -445,7 +443,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div id="padMoveWin" class="modal hidden">
   <div class="mbox sw">
     <div class="swT"><span>MOVE PAD</span></div>
-    <div class="help"><p id="pmTxt"></p><p id="pmHelp"></p></div>
+    <div class="help"><p id="pmTxt"></p></div>
     <div class="row"><button id="pmSwap" class="hl">SWAP</button><button id="pmRep">REPLACE</button></div>
     <div class="row"><button id="pmCancel">CANCEL</button></div>
   </div>
@@ -453,11 +451,9 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div id="initWin" class="modal hidden">
   <div class="mbox sw">
     <div class="swT"><span>INIT</span></div>
-    <div class="help"><p>Hold the one you want to clear until the bar fills. Undo brings back pads and patterns.</p></div>
     <div class="row"><button id="initPat">CLEAR PATTERNS</button></div>
     <div class="row"><button id="initPads">CLEAR PADS</button></div>
     <div class="row"><button id="initAll" class="danger">CLEAR EVERYTHING</button></div>
-    <div class="help"><p>Patterns: every step, pattern length and the chain. Pads: all 128 chops and their settings. Everything: both, plus all track FX and FX, the loaded videos and the session name. Tempo, swing and your video options stay.</p></div>
     <div class="row"><button id="initCancel">CANCEL</button></div>
   </div>
 </div>
@@ -465,9 +461,8 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><span id="tvTitle">TRACK A VIDEO</span></div>
     <div class="tvH">FRAME</div><div class="tvGrid c3" id="tvFit"></div>
-    <div class="help"><p>FILL crops to fill its space, FIT shows the whole frame, BLUR shows the whole frame over a blurred copy instead of black. In FOCUS or 4-up view, drag the video to move this track's frame and pinch to zoom it. Double tap to reset.</p></div>
     <div class="tvH">PLACE IN MIX</div><div class="tvGrid" id="tvPos"></div>
-    <div class="tvH">FX <span>up to 2</span></div><div class="tvGrid c5" id="tvFx"></div>
+    <div class="tvH">FX</div><div class="tvGrid c5" id="tvFx"></div>
     <div class="tvH">BLEND</div><div class="tvGrid c3" id="tvBlend"></div>
     <div class="ctl"><label>OPACITY</label><input type="range" id="tvOp" min="10" max="100" step="1"><output id="tvOpV"></output></div>
     <div class="row"><button id="tvReset">RESET FRAME</button><button id="tvDone" class="hl">DONE</button></div>
@@ -476,7 +471,6 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div id="tfxWin" class="modal hidden">
   <div class="mbox sw">
     <div class="swT"><span id="tfxTitle">TRACK A FX</span></div>
-    <div class="help"><p>Pick up to 2 effects for this track, then set how much with the sliders. Tap the track's slot to turn them on and off.</p></div>
     <div class="tfxGrid" id="tfxGrid"></div>
     <div id="tfxAmts"></div>
   <div id="duckCard" class="hidden">
@@ -496,26 +490,18 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.2.4</div>
-    <p class="help" style="margin:-6px 0 10px"><a id="tutLink" href="https://claude.ai/artifact/KqWeYPqnK9pxDATQS2VJQC" style="color:var(--air)">Quick swipe tutorial</a> · VBM-16 v1.1</p>
+    <div class="ver">VBM-16 · VERSION 0.2.5</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
     <div class="row"><button id="bSaveSamp">SAVE SAMPLES</button><label class="btn">LOAD SAMPLES<input type="file" id="fSamp" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff,.zip" multiple hidden></label></div>
     <div class="row"><button id="bNewSess" class="danger">INIT (CLEAR)</button></div>
-    <div class="help">
-      <p><b>Session:</b> one .zip with every pad's sound and video, all patterns, pad settings, BPM and swing. With INCLUDE VIDEOS on, it also keeps the full videos so every pad can still be trimmed longer when you open it again. Turn it off for a much smaller file.</p>
-      <p><b>Samples:</b> a .zip of every pad sound as WAV files for any DAW.</p>
-      <p><b>Load samples:</b> pick WAV or MP3 files (or a .zip of them). They fill pads starting from the selected pad.</p>
-      <p>Your work also autosaves in this browser and comes back when you reopen the page. The full original videos are not saved, so add a video again if you want to re-slice or slip pads from it.</p>
-    </div>
       <div class="row"><button id="swClose">CLOSE</button></div>
   </div>
 </div>
 <div id="typePick" class="modal hidden">
   <div class="mbox">
-    <div class="tpT">How should it chop?</div>
-    <div class="tpSub" id="tpModeNote"></div>
+    <div class="tpT">CHOP</div>
     <div class="tpGrid" id="tpGrid"></div>
     <button id="tpCancel" style="width:100%">CANCEL</button>
   </div>
@@ -924,13 +910,11 @@ async function addVideo(file){
   await waitMeta(v);try{await v.play();v.pause();}catch(e){}
   if(!v.videoWidth){v.remove();estErr('Could not open that video. Try an MP4 or MOV.');return;}
   pendingVid={file,url,v};
-  est('What is in this video?');
-  renderTpMode();$('typePick').classList.remove('hidden');
+  est('CHOP');
+  $('typePick').classList.remove('hidden');
 }
 function nextEmptyBank(){for(let k=0;k<NB;k++){const c=(bank+k)%NB;if(!pads.slice(c*16,c*16+16).some(Boolean))return c;}return -1;}
 const CHOPS=[['DRUMS','DRUMS','Finds the hits and sorts kicks, snares and hats',CICON.DRUMS,COL.ink],['TRANSIENT','TRANSIENTS','A pad for every hit or note, in order',CICON.TRANSIENT,COL.fire],['EQUAL','EVEN 16','16 equal pieces',CICON.EQUAL,COL.purple],['WHOLE','WHOLE','The whole video on one pad',CICON.SAMPLES,COL.water]];
-function renderTpMode(){const nb=nextEmptyBank();
-  $('tpModeNote').textContent=(nb<0?'All banks are full, so chops will not overwrite anything. ':'Chops fill the next empty bank ('+(nb+1)+'). ')+'WHOLE puts it on one empty pad.';}
 function buildTypePick(){
   CHOPS.forEach(([type,label,hint,ic,c])=>{
     const b=document.createElement('button');b.innerHTML='<i style="background:'+c+'">'+ic+'</i>'+label;b.title=hint;
@@ -940,7 +924,7 @@ function buildTypePick(){
 }
 function isSilent(buf){let pk=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=7){const a=Math.abs(d[i]);if(a>pk)pk=a;}}return pk<0.0005;}
 function silentRetry(pv,type){
-  edBusy=false;est('This clip came in with no sound. That can happen right after recording with the camera. Tap TRY AGAIN.');
+  edBusy=false;est('NO SOUND IN THIS CLIP');
   const b=$('estBtn');b.textContent='TRY AGAIN';b.classList.remove('hidden');
   b.onclick=()=>{b.classList.add('hidden');resetAudio();pendingVid=pv;pickType(type);};
 }
@@ -1368,8 +1352,8 @@ function duckStart(){
   renderTfx();renderPads();$('secFx').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function duckMsg(){const m=$('duckPop').querySelector('.dmsg'),ok=$('duckOk');
-  if(duckStep===1){m.textContent=duckSel.length?'Ducking '+duckSel.map(x=>TL[x]).join(' + ')+'. Tap a track to add or unduck it, then OK.':'Tap the tracks to duck';ok.textContent='OK';ok.disabled=!duckSel.length;}
-  else{m.textContent=duckPads.length?'Ducker pads: '+duckPads.map(padLabel).join(', ')+'. Tap DONE.':'Now tap the pads that duck '+duckSel.map(x=>TL[x]).join(' + ');ok.textContent='DONE';ok.disabled=!duckPads.length;}}
+  if(duckStep===1){m.textContent=duckSel.length?'DUCK '+duckSel.map(x=>TL[x]).join(' + '):'PICK TRACKS';ok.textContent='OK';ok.disabled=!duckSel.length;}
+  else{m.textContent=duckPads.length?'PADS '+duckPads.map(padLabel).join(', '):'PICK PADS';ok.textContent='DONE';ok.disabled=!duckPads.length;}}
 function duckEnd(msg){
   duckMode=false;duckSel=[];duckPads=[];duckStep=1;
   if(duckPrev)document.querySelectorAll('section.panel[id]').forEach(sec=>{if(sec.id in duckPrev)sec.classList.toggle('min',duckPrev[sec.id]);});duckPrev=null;
@@ -2019,7 +2003,6 @@ function dropAsk(m){
   if(!pads[m.b]){go(m);return;}
   pdMove=m;const sl=!!m.slice;
   $('pmTxt').textContent=(sl?'The loop from pad '+padLabel(m.slice.from):'Pad '+padLabel(m.a))+' onto pad '+padLabel(m.b)+'.';
-  $('pmHelp').textContent=sl?'REPLACE puts the loop on that pad, so its steps play the new sound.':"SWAP trades the two places and the beat follows, so it sounds the same. REPLACE copies it over the other pad, so that pad's steps play the new sound.";
   $('pmSwap').classList.toggle('hidden',sl);$('pmRep').classList.toggle('hl',sl);
   $('padMoveWin').classList.remove('hidden');
 }
@@ -2901,7 +2884,7 @@ wideMQ.addEventListener?wideMQ.addEventListener('change',layoutCols):wideMQ.addL
 window.addEventListener('orientationchange',()=>setTimeout(layoutCols,250));
 layoutCols();
 /* works offline once installed (only where the page is hosted on its own) */
-if(/github\.io$|beatsmith/i.test(location.hostname)){$('tutLink').href='tutorial.html';document.querySelectorAll('a.guide').forEach(a=>a.href='manual.html');}
+if(/github\.io$|beatsmith/i.test(location.hostname)){document.querySelectorAll('a.guide').forEach(a=>a.href='manual.html');}
 if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
 buildUI();buildTypePick();applyFormat();renderAll();renderUndo();renderVO();
 restoreAutosave();

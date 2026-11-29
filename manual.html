@@ -62,7 +62,7 @@ a{color:var(--air)}
     <rect x="0" y="12.6" width="3.3" height="3.3" rx=".7" fill="#7C5D48"/><rect x="4.2" y="12.6" width="3.3" height="3.3" rx=".7" fill="#57556F"/><rect x="8.4" y="12.6" width="3.3" height="3.3" rx=".7" fill="#57556F"/><rect x="12.6" y="12.6" width="3.3" height="3.3" rx=".7" fill="#57556F"/></g></svg>
   <h1>VBM<b>-16</b></h1>
 </header>
-<p class="sub">Getting started · Version 0.2.4 · BeatSmith</p>
+<p class="sub">Getting started · Version 0.2.5 · BeatSmith</p>
 
 <div class="hero"><p>VBM-16 turns any video into a drum kit. Chop your clips onto pads, sequence a beat, and every hit plays its own piece of video. Export it as a music video that loops clean.</p></div>
 
@@ -211,12 +211,20 @@ a{color:var(--air)}
 
 <section id="hints">
   <h2>Panel hints</h2>
-  <p>These used to show inside the app's panels. They live here now, so the screen stays clean.</p>
+  <p>These used to show inside the app's panels and pop-up windows. They live here now, so the screen stays clean.</p>
   <div class="card"><b>Home screen</b><p>Load one or more videos, chop your own slices on the waveform, and send each slice to a pad. Every hit plays its own piece of video.</p></div>
   <div class="card"><b>VIDEO FX · TRACK VIDEO</b><p>Tap a track to change the frame. Hold it for more.</p></div>
   <div class="card"><b>STEP SEQUENCER · NUDGE</b><p>Hold a step to nudge it, then use the arrows. ALL nudges every step on the track.</p></div>
   <div class="card"><b>PAD BANKS · CLEAR</b><p>Hold CLEAR and tap a bank or pad to clear it. While held it reads CLEARING. Double tap CLEAR to lock it on (it reads CLEAR ON), then tap the button again to stop.</p></div>
   <div class="card"><b>PAD EDIT · waveform</b><p>Hold the loop to split it onto pads. Double tap to zoom out. If it reads NO VIDEO LOADED, the pad's video isn't loaded, so it can only be trimmed shorter (hold the loop to split it).</p></div>
+  <div class="card"><b>SESSION window</b><p><b>Session:</b> one .zip with every pad's sound and video, all patterns, pad settings, BPM and swing. With INCLUDE VIDEOS on, it also keeps the full videos so every pad can still be trimmed longer when you open it again. Turn it off for a much smaller file.<br><b>Samples:</b> a .zip of every pad sound as WAV files for any DAW.<br><b>Load samples:</b> pick WAV or MP3 files (or a .zip of them). They fill pads starting from the selected pad.<br>Your work also autosaves in this browser and comes back when you reopen the page.</p></div>
+  <div class="card"><b>INIT window</b><p>Hold the one you want to clear until the bar fills. Undo brings back pads and patterns.<br>Patterns: every step, pattern length and the chain. Pads: all 128 chops and their settings. Everything: both, plus all track FX and FX, the loaded videos and the session name. Tempo, swing and your video options stay.</p></div>
+  <div class="card"><b>TRACK VIDEO window</b><p>FILL crops to fill its space, FIT shows the whole frame, BLUR shows the whole frame over a blurred copy instead of black. In FOCUS or 4-up view, drag the video to move this track's frame and pinch to zoom it. Double tap to reset. FX: up to 2.</p></div>
+  <div class="card"><b>TRACK FX window</b><p>Pick up to 2 effects for this track, then set how much with the sliders. Tap the track's slot to turn them on and off.</p></div>
+  <div class="card"><b>MOVE PAD window</b><p>SWAP trades the two places and the beat follows, so it sounds the same. REPLACE copies it over the other pad, so that pad's steps play the new sound. For a loop dragged from the waveform, REPLACE puts the loop on that pad.</p></div>
+  <div class="card"><b>CHOP window</b><p>DRUMS finds the hits and sorts kicks, snares and hats. TRANSIENTS gives a pad for every hit or note, in order. EVEN 16 makes 16 equal pieces. WHOLE puts the whole video on one empty pad. Chops fill the next empty bank; if all banks are full, chops will not overwrite anything.</p></div>
+  <div class="card"><b>DUCKER</b><p>PICK TRACKS: tap the tracks to duck (tap one again to unduck it), then OK. PICK PADS: tap the pads that duck those tracks, then DONE.</p></div>
+  <div class="card"><b>No sound in a clip</b><p>A clip can come in with no sound right after recording with the camera. Tap TRY AGAIN.</p></div>
   <div class="card"><b>PAD EDIT · VIDEO SLIP</b><p>Slip works on pads cut from your own videos. NO VIDEO LOADED means this pad's video needs loading before slip can be adjusted.</p></div>
 </section>
 
@@ -234,7 +242,7 @@ a{color:var(--air)}
 </section>
 
 <a class="back" href="./">OPEN VBM-16</a>
-<p class="foot">VBM-16 Version 0.2.4 · BeatSmith Media</p>
+<p class="foot">VBM-16 Version 0.2.5 · BeatSmith Media</p>
 </div>
 </body>
 </html>
