@@ -496,7 +496,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.2.1</div>
+    <div class="ver">VBM-16 · VERSION 0.2.2</div>
     <p class="help" style="margin:-6px 0 10px"><a id="tutLink" href="https://claude.ai/artifact/KqWeYPqnK9pxDATQS2VJQC" style="color:var(--air)">Quick swipe tutorial</a> · VBM-16 v1.1</p>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
@@ -2262,7 +2262,10 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
     if(dr.mode==='ov'){const lo=vLo(),hi=vHi(),tc=lo+(e.clientX-r.left)/r.width*(hi-lo);setView(tc-sp/2,tc+sp/2);return;}
     if(dr.mode==='s'||dr.mode==='e'){
       /* one line follows the finger, the other stays put; LOCK keeps the new length afterwards */
-      const was=UI.tLock;UI.tLock=false;if(dr.mode==='s')setLoop(Math.max(0,Math.min(t,trim.e-0.02)),trim.e);else setLoop(trim.s,Math.min(D,Math.max(t,trim.s+0.02)));UI.tLock=was;
+      /* the lines can cross: whichever is on the left is the start, whichever is on the right is the end */
+      const was=UI.tLock;UI.tLock=false;const tt=Math.max(0,Math.min(D,t)),other=dr.mode==='s'?trim.e:trim.s;
+      if(dr.mode==='s'&&tt>other)dr.mode='e';else if(dr.mode==='e'&&tt<other)dr.mode='s';
+      if(dr.mode==='s')setLoop(Math.max(0,Math.min(tt,other-0.02)),other);else setLoop(other,Math.min(D,Math.max(tt,other+0.02)));UI.tLock=was;
       const lo=vLo(),hi=vHi(),edge=sp*0.04,xx=dr.mode==='s'?trim.s:trim.e;
       if(xx<trim.v0+edge&&trim.v0>lo){setView(trim.v0-sp*0.02,trim.v1-sp*0.02);}else if(xx>trim.v1-edge&&trim.v1<hi){setView(trim.v0+sp*0.02,trim.v1+sp*0.02);}
       return;}
