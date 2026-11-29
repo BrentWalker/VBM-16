@@ -445,7 +445,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div id="padMoveWin" class="modal hidden">
   <div class="mbox sw">
     <div class="swT"><span>MOVE PAD</span></div>
-    <div class="help"><p id="pmTxt"></p><p>SWAP trades the two places and the beat follows, so it sounds the same. REPLACE copies it over the other pad, so that pad's steps play the new sound.</p></div>
+    <div class="help"><p id="pmTxt"></p><p id="pmHelp"></p></div>
     <div class="row"><button id="pmSwap" class="hl">SWAP</button><button id="pmRep">REPLACE</button></div>
     <div class="row"><button id="pmCancel">CANCEL</button></div>
   </div>
@@ -496,7 +496,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.2.0</div>
+    <div class="ver">VBM-16 · VERSION 0.2.1</div>
     <p class="help" style="margin:-6px 0 10px"><a id="tutLink" href="https://claude.ai/artifact/KqWeYPqnK9pxDATQS2VJQC" style="color:var(--air)">Quick swipe tutorial</a> · VBM-16 v1.1</p>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
@@ -1954,7 +1954,8 @@ function moveBank(from,to){
   save();padsChanged();renderAll();
   toast('Moved bank '+(from+1)+' to spot '+(to+1)+'. Patterns moved with it.',2200);
 }
-/* hold a pad, then drag it onto another pad (or a cell in the bank strip) to SWAP or REPLACE */
+/* hold a pad, then drag it onto another pad (or a cell in the bank strip): an empty pad just gets a copy,
+   a pad that is already filled asks SWAP or REPLACE */
 let pd=null,pdGhost=null,pdOver=null,pdBankT=null,pdBank=-1,pdMove=null;
 /* once a pad is held long enough to move, the page must not scroll under the finger */
 $('pads').addEventListener('touchmove',e=>{if(pd&&pd.armed)e.preventDefault();},{passive:false});
@@ -1977,16 +1978,21 @@ function dragMove(e,i){
     if(!far)return;
     if(!pd.armed){clearTimeout(pd.tm);pd=null;return;}
     pd.lifted=true;endLive(i);padEls[i].classList.add('lift');try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}
-    pdGhost=document.createElement('div');pdGhost.className='padGhost';const p=pads[pd.src];
-    pdGhost.style.backgroundImage=p&&p.thumb?'url('+p.thumb+')':'none';pdGhost.textContent=padLabel(pd.src);document.body.appendChild(pdGhost);
+    ghostMake(pads[pd.src],padLabel(pd.src));
   }
-  pdGhost.style.left=(e.clientX-30)+'px';pdGhost.style.top=(e.clientY-56)+'px';
-  const u=padUnder(e.clientX,e.clientY);
+  pd.tgt=ghostOver(e.clientX,e.clientY,pd.src);
+}
+function ghostMake(p,label){pdGhost=document.createElement('div');pdGhost.className='padGhost';
+  pdGhost.style.backgroundImage=p&&p.thumb?'url('+p.thumb+')':'none';pdGhost.textContent=label;document.body.appendChild(pdGhost);}
+/* move the ghost, light the pad under the finger, and return that pad (never the one it came from) */
+function ghostOver(x,y,from){
+  pdGhost.style.left=(x-30)+'px';pdGhost.style.top=(y-56)+'px';
+  const u=padUnder(x,y);
   if(pdOver&&pdOver!==u.el)pdOver.classList.remove('dropT');
-  pdOver=u.t!=null&&u.t!==pd.src?u.el:null;if(pdOver)pdOver.classList.add('dropT');
-  pd.tgt=u.t!=null&&u.t!==pd.src?u.t:null;
+  pdOver=u.t!=null&&u.t!==from?u.el:null;if(pdOver)pdOver.classList.add('dropT');
   /* rest on a bank to flip to it */
-  if(u.bk!==pdBank){clearTimeout(pdBankT);pdBank=u.bk;if(u.bk>=0&&u.bk!==bank)pdBankT=setTimeout(()=>{setBank(u.bk);padEls.forEach(x=>x.classList.remove('lift'));if(Math.floor(pd.src/16)===bank)padEls[pd.src%16].classList.add('lift');},500);}
+  if(u.bk!==pdBank){clearTimeout(pdBankT);pdBank=u.bk;if(u.bk>=0&&u.bk!==bank)pdBankT=setTimeout(()=>{setBank(u.bk);padEls.forEach(x=>x.classList.remove('lift'));if(pd&&Math.floor(pd.src/16)===bank)padEls[pd.src%16].classList.add('lift');},500);}
+  return u.t!=null&&u.t!==from?u.t:null;
 }
 function dragCancel(){
   if(pd)clearTimeout(pd.tm);clearTimeout(pdBankT);pdBank=-1;
@@ -1997,8 +2003,15 @@ function dragCancel(){
 function dragUp(e,i){
   const d=pd;dragCancel();
   if(!d||!d.lifted||d.tgt==null)return;
-  pdMove={a:d.src,b:d.tgt};
-  $('pmTxt').textContent='Pad '+padLabel(d.src)+' onto pad '+padLabel(d.tgt)+(pads[d.tgt]?'':' (empty)')+'.';
+  dropAsk({a:d.src,b:d.tgt});
+}
+function dropAsk(m){
+  const go=x=>x.slice?copySlice(x.slice,x.b):movePad(x.a,x.b,'replace');
+  if(!pads[m.b]){go(m);return;}
+  pdMove=m;const sl=!!m.slice;
+  $('pmTxt').textContent=(sl?'The loop from pad '+padLabel(m.slice.from):'Pad '+padLabel(m.a))+' onto pad '+padLabel(m.b)+'.';
+  $('pmHelp').textContent=sl?'REPLACE puts the loop on that pad, so its steps play the new sound.':"SWAP trades the two places and the beat follows, so it sounds the same. REPLACE copies it over the other pad, so that pad's steps play the new sound.";
+  $('pmSwap').classList.toggle('hidden',sl);$('pmRep').classList.toggle('hl',sl);
   $('padMoveWin').classList.remove('hidden');
 }
 function movePad(a,b,mode){
@@ -2018,7 +2031,7 @@ function movePad(a,b,mode){
 }
 const closePM=()=>{$('padMoveWin').classList.add('hidden');pdMove=null;};
 $('pmSwap').onclick=()=>{const m=pdMove;closePM();if(m)movePad(m.a,m.b,'swap');};
-$('pmRep').onclick=()=>{const m=pdMove;closePM();if(m)movePad(m.a,m.b,'replace');};
+$('pmRep').onclick=()=>{const m=pdMove;closePM();if(!m)return;if(m.slice)copySlice(m.slice,m.b);else movePad(m.a,m.b,'replace');};
 $('pmCancel').onclick=closePM;
 $('padMoveWin').addEventListener('click',e=>{if(e.target.id==='padMoveWin')closePM();});
 function setBank(b){bank=b;renderPads();renderSteps();}
@@ -2098,15 +2111,26 @@ function cutPieceSync(old,a,b){
 function trimCommit(){
   if(!trimChanged())return;const t=trim,i=t.pad,old=pads[i];if(old!==t.p)return;
   pushUndo();let np;
-  try{if(t.src){const L=Math.max(0.02,Math.min(t.e-t.s,t.src.dur-t.s));np={...old,...cutBuffer(t.src.audio,t.s,L),start:t.s,len:L,slip:old.slip||0};}
-    else np=cutPieceSync(old,t.s,t.e);}
-  catch(e){toast('Could not save pad '+padLabel(i)+'.',1600);return;}
-  if(old.name)np.name=old.name;
+  try{np=slicePad(old,t.src,t.s,t.e);}catch(e){toast('Could not save pad '+padLabel(i)+'.',1600);return;}
   /* a sound still ringing from the old lines stops, so you never hear the old spot */
   if(ctx)for(const list of voices)for(const o of list.slice())if(o.pad===i)release(o,ctx.currentTime,0.01);
-  pads[i]=np;trim=null;save();padsChanged();renderPads();trimLoad(i);
-  if(t.src){const src=t.src;grabFrames(src,np.start,np.len,np.slip).then(fr=>{if(pads[i]!==np||!fr.length)return;
+  pads[i]=np;trim=null;save();padsChanged();renderPads();trimLoad(i);framesLater(np,t.src,i);
+}
+/* a new pad from part of a pad: the sound is ready at once, the video frames come after (framesLater) */
+function slicePad(old,src,a,b){let np;
+  if(src){const L=Math.max(0.02,Math.min(b-a,src.dur-a));np={...old,...cutBuffer(src.audio,a,L),start:a,len:L,slip:old.slip||0};}
+  else np=cutPieceSync(old,a,b);
+  if(old.name)np.name=old.name;return np;}
+function framesLater(np,src,i){if(!src)return;
+  grabFrames(src,np.start,np.len,np.slip).then(fr=>{if(pads[i]!==np||!fr.length)return;
     np.frames=fr;np.fps=fr.length/np.len;np.thumb=fr[0].toDataURL('image/jpeg',0.6);save();renderPads();}).catch(()=>{});}
+/* hold the loop and drag it off the wave onto a pad: that pad gets a copy of the loop and its settings */
+function copySlice(c,b){const old=pads[c.from];if(!old)return;pushUndo();let np;
+  try{np=slicePad(old,c.src,c.s,c.e);}catch(e){toast('Could not copy to pad '+padLabel(b)+'.',1600);return;}
+  if(ctx)for(const list of voices)for(const o of list.slice())if(o.pad===b)release(o,ctx.currentTime,0.01);
+  pads[b]=np;for(const k in PAD_DEF)S[k][b]=S[k][c.from];
+  save();renderAll();padsChanged();framesLater(np,c.src,b);
+  toast('Copied the loop to pad '+padLabel(b)+'.',1800);
 }
 /* play the pad as the lines are now: save first if there is an unsaved change */
 function playTrim(){if(!trim||!pads[trim.pad])return;initAudio();const i=trim.pad;
@@ -2210,7 +2234,8 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
 /* touch on the wave:
    drag S or L (24 px either side, anywhere up the line), or pull in from an edge to grab a line that is off screen;
    drag empty space to scroll, drag on the overview to jump; tap to play; double tap to zoom all the way out and back;
-   pinch to zoom; hold inside the loop then drag to slide it (LOCK keeps its length), or hold and let go to SPLIT it */
+   pinch to zoom; hold inside the loop then drag to slide it (LOCK keeps its length), drag it off the wave onto a pad to copy it there,
+   or hold and let go to SPLIT it */
 {const c=$('ptWave');let dr=null,pinch=null,holdT=null,lastTap=0;const P=new Map();
   const tAt=(x,r)=>trim.v0+(x-r.left)/r.width*(trim.v1-trim.v0);
   c.addEventListener('pointerdown',e=>{if(!trim)return;e.preventDefault();try{c.setPointerCapture(e.pointerId);}catch(_){}
@@ -2227,12 +2252,12 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
     else if(!UI.tLock&&Math.abs(x-px(trim.e))<24)mode='e';
     if((mode==='s'||mode==='e')&&(x<24||x>r.width-24))try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
     const inLoop=t>=trim.s&&t<=trim.e;
-    dr={mode,inLoop,x:e.clientX,r,moved:false,s0:trim.s,e0:trim.e,v0:trim.v0,v1:trim.v1,t0:t,held:false};
+    dr={mode,inLoop,x:e.clientX,y:e.clientY,r,moved:false,s0:trim.s,e0:trim.e,v0:trim.v0,v1:trim.v1,t0:t,held:false};
     if(mode==='ov'){const lo=vLo(),hi=vHi(),sp=trim.v1-trim.v0,tc=lo+x/r.width*(hi-lo);setView(tc-sp/2,tc+sp/2);}
     clearTimeout(holdT);if(!mode&&inLoop){const d0=dr;holdT=setTimeout(()=>{if(dr===d0&&!d0.moved){d0.held=true;try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}c.classList.add('held');}},420);}});
   c.addEventListener('pointermove',e=>{if(P.has(e.pointerId))P.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch&&P.size>=2&&trim){const [a,b]=[...P.values()],d=Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),fx=(((a.x+b.x)/2)-pinch.r.left)/pinch.r.width;setSpan(pinch.sp*pinch.d/d,pinch.c,fx);return;}
-    if(!dr||!trim)return;const dx=e.clientX-dr.x;if(!dr.moved&&Math.abs(dx)<4)return;if(!dr.moved){dr.moved=true;clearTimeout(holdT);}
+    if(!dr||!trim)return;const dx=e.clientX-dr.x;if(!dr.moved&&Math.abs(dx)<4&&!(dr.held&&Math.abs(e.clientY-dr.y)>4))return;if(!dr.moved){dr.moved=true;clearTimeout(holdT);}
     const r=dr.r,t=tAt(e.clientX,r),D=dEnd(),sp=trim.v1-trim.v0;
     if(dr.mode==='ov'){const lo=vLo(),hi=vHi(),tc=lo+(e.clientX-r.left)/r.width*(hi-lo);setView(tc-sp/2,tc+sp/2);return;}
     if(dr.mode==='s'||dr.mode==='e'){
@@ -2241,11 +2266,17 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
       const lo=vLo(),hi=vHi(),edge=sp*0.04,xx=dr.mode==='s'?trim.s:trim.e;
       if(xx<trim.v0+edge&&trim.v0>lo){setView(trim.v0-sp*0.02,trim.v1-sp*0.02);}else if(xx>trim.v1-edge&&trim.v1<hi){setView(trim.v0+sp*0.02,trim.v1+sp*0.02);}
       return;}
+    if(dr.copy){dr.tgt=ghostOver(e.clientX,e.clientY,null);return;}
+    if(dr.held&&(e.clientY<r.top-14||e.clientY>r.bottom+14)){
+      /* off the wave: copy the loop as it is now, and put the pad's own lines back */
+      dr.copy={from:trim.pad,src:trim.src,s:trim.s,e:trim.e};trim.s=dr.s0;trim.e=dr.e0;drawTrim();c.classList.remove('held');
+      try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}ghostMake(pads[trim.pad],padLabel(trim.pad));dr.tgt=ghostOver(e.clientX,e.clientY,null);return;}
     if(dr.held){const L=dr.e0-dr.s0,dt=t-dr.t0;let s=Math.max(0,Math.min(D-L,dr.s0+dt));trim.s=s;trim.e=s+L;drawTrim();return;}
     const dt=(e.clientX-dr.x)/r.width*(dr.v1-dr.v0);setView(dr.v0-dt,dr.v1-dt);});
   const up=e=>{P.delete(e.pointerId);clearTimeout(holdT);c.classList.remove('held');
     if(pinch){if(P.size<2)pinch=null;dr=null;lastTap=0;return;}
     if(!dr||!trim)return;const d=dr;dr=null;
+    if(d.copy){dragCancel();if(d.tgt!=null)dropAsk({slice:d.copy,b:d.tgt});return;}
     if(d.moved){if((d.mode==='s'||d.mode==='e'||d.held)&&trimChanged())trimCommit();return;}
     if(d.mode==='ov')return;
     if(d.held){openSplit();return;}
@@ -2253,7 +2284,7 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
       if(trim.v1-trim.v0<hi-lo-1e-6){prevView=[trim.v0,trim.v1];setView(lo,hi);}else if(prevView){setView(prevView[0],prevView[1]);prevView=null;}return;}
     lastTap=now;playTrim();};
   c.addEventListener('pointerup',up);
-  c.addEventListener('pointercancel',e=>{P.delete(e.pointerId);pinch=null;clearTimeout(holdT);c.classList.remove('held');if(dr&&dr.moved&&dr.mode!=='pan'&&trim){trim.s=dr.s0;trim.e=dr.e0;drawTrim();}dr=null;});}
+  c.addEventListener('pointercancel',e=>{P.delete(e.pointerId);pinch=null;clearTimeout(holdT);if(dr&&dr.copy){dragCancel();dr=null;return;}c.classList.remove('held');if(dr&&dr.moved&&dr.mode!=='pan'&&trim){trim.s=dr.s0;trim.e=dr.e0;drawTrim();}dr=null;});}
 try{new ResizeObserver(()=>drawTrim()).observe($('tdWaveW'));}catch(e){}window.addEventListener('resize',()=>drawTrim());
 document.addEventListener('visibilitychange',()=>{if(document.hidden)trimCommit();});
 
