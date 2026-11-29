@@ -141,7 +141,7 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .psec.min .psh::after{content:"▸"}
 .psec.min .psb{display:none}
 .panel h3>span{margin-left:auto}
-/* now and then a duck and her ducklings paddle across the AUDIO FX title, seen from above, fading in and out at the ends */
+/* now and then a duck and her ducklings paddle across the TRACK FX title, seen from above, fading in and out at the ends */
 #secFx h3{position:relative}
 #metArm{transform-origin:12px 16.5px;transform-box:view-box}
 .dkPond{position:absolute;top:50%;height:22px;margin-top:-11px;left:var(--dkL,150px);right:28px;pointer-events:none;opacity:.3;
@@ -230,7 +230,7 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 .tfx button b{font-size:11px}
 .tfx button.set{background:var(--slate)}
 .tfx button.on{background:var(--air);color:var(--ink)}
-/* track level meter: lights up along the bottom of each AUDIO FX slot in the track color */
+/* track level meter: lights up along the bottom of each TRACK FX slot in the track color */
 #tfx button{position:relative;overflow:hidden}
 #tfx .dk{width:11px;height:11px;margin-left:3px;vertical-align:-1px;color:currentColor}
 #tfx .dkp{font-size:8px;opacity:.85}
@@ -357,7 +357,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   </section>
 
 
-  <section class="panel tight" id="secFx"><h3>AUDIO FX<i class="dkPond" aria-hidden="true"><canvas id="dkPondC"></canvas></i></h3><div class="fx" id="fx"></div>
+  <section class="panel tight" id="secFx"><h3>TRACK FX<i class="dkPond" aria-hidden="true"><canvas id="dkPondC"></canvas></i></h3><div class="fx" id="fx"></div>
   <div class="tfx" id="tfx"></div></section>
   <section class="panel tight" id="secMst"><h3>MASTER FX</h3>
   <div class="mst">
@@ -511,7 +511,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.2.7</div>
+    <div class="ver">VBM-16 · VERSION 0.2.8</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1371,7 +1371,7 @@ setTimeout(pondGo,4000+Math.random()*8000);
 
 function placeDuck(){try{const h=$('secFx').querySelector('h3');h.style.setProperty('--dkL',(gripW()+8)+'px');}catch(e){}}
 window.addEventListener('resize',placeDuck);setTimeout(placeDuck,0);
-/* the secret ducker lives just past the grip in the AUDIO FX title */
+/* the secret ducker lives just past the grip in the TRACK FX title */
 function duckZone(h3,x){const r=h3.getBoundingClientRect();return x>r.left+gripW()+8&&x<r.right-48;}
 /* step 1: tap tracks to duck (they blink, a duck lands on each one picked), OK. Step 2: tap the pads that duck them, DONE. */
 var duckStep=1,duckPads=[];
