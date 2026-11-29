@@ -211,6 +211,9 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 #saveWin,#expWin,#initWin,#tfxWin,#padMoveWin{z-index:15}
 .pad.lift{opacity:.35;outline:2px dashed var(--air);outline-offset:-2px}
 .pad.dropT,.bank i.dropT,.bank.dropT{outline:3px solid var(--air);outline-offset:-3px}
+.padDel{position:fixed;left:0;right:0;bottom:0;z-index:29;height:72px;padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(49,48,67,.92);border-top:2px solid var(--fire);color:var(--fire);font-weight:800;font-size:13px;letter-spacing:.12em;pointer-events:none;transition:background .12s,color .12s}
+.padDel.on{background:var(--fire);color:var(--w)}
+.padDel svg{width:18px;height:18px}
 .padGhost{position:fixed;z-index:30;width:60px;height:48px;border-radius:10px;background:var(--slate) center/cover no-repeat;box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 0 2px var(--air);pointer-events:none;font-size:11px;font-weight:700;padding:3px 5px;color:#fff}
 .tfx{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px}
 .tfx button{min-height:40px;padding:3px 2px 6px;font-size:9px;line-height:1.25;background:#313043;border-bottom:3px solid transparent;flex-direction:column;gap:1px}
@@ -496,7 +499,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.2.2</div>
+    <div class="ver">VBM-16 · VERSION 0.2.3</div>
     <p class="help" style="margin:-6px 0 10px"><a id="tutLink" href="https://claude.ai/artifact/KqWeYPqnK9pxDATQS2VJQC" style="color:var(--air)">Quick swipe tutorial</a> · VBM-16 v1.1</p>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
@@ -884,19 +887,21 @@ function cutBuffer(buf,start,len){
 }
 
 /* ---------- video sources ---------- */
-function seekV(v,t){return new Promise(res=>{let done=false;const f=()=>{if(done)return;done=true;v.removeEventListener('seeked',f);res();};v.addEventListener('seeked',f);setTimeout(f,1500);v.currentTime=Math.max(0,t);});}
+function seekV(v,t){return new Promise(res=>{let done=false;const f=e=>{if(done)return;done=true;v.removeEventListener('seeked',f);res(!!e);};v.addEventListener('seeked',f);setTimeout(()=>f(null),1500);v.currentTime=Math.max(0,t);});}
 function waitMeta(v){return new Promise(r=>{if(v.readyState>=1)return r();v.addEventListener('loadedmetadata',()=>r(),{once:true});v.addEventListener('error',()=>r(),{once:true});setTimeout(r,6000);});}
 function frameSize(a){const M=FRAME_M;return a>=1?[M,Math.max(2,Math.round(M/a))]:[Math.max(2,Math.round(M*a)),M];}
 function decode(buf){return new Promise((res,rej)=>{const p=ctx.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej);});}
 const cur=()=>sources[curSrc]||null;
 
 const MAXSLIP=1,FR=1/30;
-async function grabFrames(src,s,len,slip,onProg){
+/* every grab from one video waits for the one before it (a video can only be in one place at a time) */
+function grabFrames(src,s,len,slip,onProg){const run=(src._gq||Promise.resolve()).then(()=>grabNow(src,s,len,slip,onProg));src._gq=run.catch(()=>{});return run;}
+async function grabNow(src,s,len,slip,onProg){
   const n=Math.max(1,Math.min(MAXF,Math.ceil(len*FPS))),[FW,FH]=frameSize(src.aspect),frames=[],vmax=(src.vdur||src.dur)-0.04;
   for(let k=0;k<n;k++){
-    await seekV(src.video,Math.max(0,Math.min(vmax,s+slip+k*len/n)));
+    if(!await seekV(src.video,Math.max(0,Math.min(vmax,s+slip+k*len/n)))||src.video.readyState<2)frames.bad=true;
     const c=document.createElement('canvas');c.width=FW;c.height=FH;
-    try{c.getContext('2d').drawImage(src.video,0,0,FW,FH);}catch(e){}
+    try{c.getContext('2d').drawImage(src.video,0,0,FW,FH);}catch(e){frames.bad=true;}
     frames.push(c);if(onProg)onProg(k+1,n);
   }
   return frames;
@@ -1978,10 +1983,16 @@ function dragMove(e,i){
     if(!far)return;
     if(!pd.armed){clearTimeout(pd.tm);pd=null;return;}
     pd.lifted=true;endLive(i);padEls[i].classList.add('lift');try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}
-    ghostMake(pads[pd.src],padLabel(pd.src));
+    ghostMake(pads[pd.src],padLabel(pd.src));delZone(true);
   }
-  pd.tgt=ghostOver(e.clientX,e.clientY,pd.src);
+  /* drag down into the bar at the bottom of the screen to delete the pad */
+  pd.del=e.clientY>innerHeight-72;$('padDelZ').classList.toggle('on',pd.del);
+  pd.tgt=pd.del?ghostOver(-99,-99,pd.src):ghostOver(e.clientX,e.clientY,pd.src);if(pd.del&&pdGhost){pdGhost.style.left=(e.clientX-30)+'px';pdGhost.style.top=(e.clientY-56)+'px';}
 }
+function delZone(on){let z=$('padDelZ');
+  if(!z){z=document.createElement('div');z.id='padDelZ';z.className='padDel';
+    z.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>DROP HERE TO DELETE';document.body.appendChild(z);}
+  z.classList.remove('on');z.style.display=on?'flex':'none';}
 function ghostMake(p,label){pdGhost=document.createElement('div');pdGhost.className='padGhost';
   pdGhost.style.backgroundImage=p&&p.thumb?'url('+p.thumb+')':'none';pdGhost.textContent=label;document.body.appendChild(pdGhost);}
 /* move the ghost, light the pad under the finger, and return that pad (never the one it came from) */
@@ -1998,10 +2009,11 @@ function dragCancel(){
   if(pd)clearTimeout(pd.tm);clearTimeout(pdBankT);pdBank=-1;
   if(pdGhost){pdGhost.remove();pdGhost=null;}
   if(pdOver){pdOver.classList.remove('dropT');pdOver=null;}
-  padEls.forEach(x=>x.classList.remove('lift'));pd=null;
+  padEls.forEach(x=>x.classList.remove('lift'));pd=null;if($('padDelZ'))delZone(false);
 }
 function dragUp(e,i){
   const d=pd;dragCancel();
+  if(d&&d.lifted&&d.del){clearPad(d.src);toast('Deleted pad '+padLabel(d.src)+'. Undo brings it back.',1600);return;}
   if(!d||!d.lifted||d.tgt==null)return;
   dropAsk({a:d.src,b:d.tgt});
 }
@@ -2121,9 +2133,12 @@ function slicePad(old,src,a,b){let np;
   if(src){const L=Math.max(0.02,Math.min(b-a,src.dur-a));np={...old,...cutBuffer(src.audio,a,L),start:a,len:L,slip:old.slip||0};}
   else np=cutPieceSync(old,a,b);
   if(old.name)np.name=old.name;return np;}
+/* a grab that could not reach the video keeps the pad's old pictures rather than blank ones */
 function framesLater(np,src,i){if(!src)return;
-  grabFrames(src,np.start,np.len,np.slip).then(fr=>{if(pads[i]!==np||!fr.length)return;
-    np.frames=fr;np.fps=fr.length/np.len;np.thumb=fr[0].toDataURL('image/jpeg',0.6);save();renderPads();}).catch(()=>{});}
+  (async()=>{await src._gq;if(pads[i]!==np)return;
+    let fr=await grabFrames(src,np.start,np.len,np.slip);if(fr.bad&&pads[i]===np)fr=await grabFrames(src,np.start,np.len,np.slip);
+    if(pads[i]!==np||!fr.length||fr.bad)return;
+    np.frames=fr;np.fps=fr.length/np.len;np.thumb=fr[0].toDataURL('image/jpeg',0.6);save();renderPads();})().catch(()=>{});}
 /* hold the loop and drag it off the wave onto a pad: that pad gets a copy of the loop and its settings */
 function copySlice(c,b){const old=pads[c.from];if(!old)return;pushUndo();let np;
   try{np=slicePad(old,c.src,c.s,c.e);}catch(e){toast('Could not copy to pad '+padLabel(b)+'.',1600);return;}
