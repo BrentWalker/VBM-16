@@ -427,9 +427,9 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div id="expWin" class="modal hidden">
   <div class="mbox sw">
     <div class="swT"><span>EXPORT VIDEO</span></div>
-    <div class="ctl"><label>LENGTH</label><select id="eLen" style="flex:1"><option value="pat" selected>Pattern length</option><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option><option value="chain">Whole chain</option></select></div>
+    <div class="ctl"><label>LENGTH</label><select id="eLen" style="flex:1"><option value="pat" selected>PATTERN</option><option value="1">1 BAR</option><option value="2">2 BARS</option><option value="4">4 BARS</option><option value="8">8 BARS</option><option value="chain">CHAIN</option></select></div>
     <div class="ctl"><label>LOOPS</label><div class="row seg" id="eLoops" style="flex:1;margin:0"><button data-l="1">1×</button><button data-l="2">2×</button><button data-l="4">4×</button><button data-l="8">8×</button><button data-l="16">16×</button></div></div>
-    <div class="ctl"><label>FORMAT</label><select id="eFmt" style="flex:1"><option value="9:16">9:16 (TikTok, Reels)</option><option value="4:5">4:5 (Instagram post)</option><option value="1:1">1:1 (square)</option><option value="4:3">4:3</option><option value="16:9">16:9 (YouTube)</option><option value="auto">First video</option></select></div>
+    <div class="ctl"><label>FORMAT</label><select id="eFmt" style="flex:1"><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="auto">FIRST VIDEO</option></select></div>
     <div class="help" id="eSum"></div>
     <div class="row"><button id="bExpGo" class="hl">RECORD</button><button id="expClose">CLOSE</button></div>
   </div>
@@ -490,7 +490,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.2.5</div>
+    <div class="ver">VBM-16 · VERSION 0.2.6</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2551,11 +2551,11 @@ async function saveFile(name,blob){
 /* outside Claude: share sheet on phones (Save to Files), plain download elsewhere. Needs a fresh tap, so it runs from the SAVE button */
 async function saveStandalone(name,blob){
   const file=new File([blob],name,{type:blob.type||'application/octet-stream'});
-  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'Saved.';}}
-  catch(e){if(e&&e.name==='AbortError')return 'Save cancelled.';}
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return 'SAVED';}}
+  catch(e){if(e&&e.name==='AbortError')return 'CANCELLED';}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},5000);
-  return 'Downloading '+name+'.';
+  return 'DOWNLOADING';
 }
 async function saveSession(){
   if(!window.JSZip){toast('Could not load the zip tool. Check your connection and try again.',3000);return;}
@@ -2761,23 +2761,23 @@ function pickMime(){
 }
 function modal(txt,showVid,showSave,label){$('modal').classList.remove('hidden');$('mTxt').textContent=txt;$('mVid').classList.toggle('hidden',!showVid);$('mSave').classList.toggle('hidden',!showSave);$('mSave').textContent=label||'SAVE VIDEO';}
 async function exportClip(){
-  initAudio();if(!hasPads()){modal('Load a video or the demo kit first.');return;}
+  initAudio();if(!hasPads()){modal('LOAD A VIDEO FIRST');return;}
   const mime=pickMime();
-  if(mime===null||!cv.captureStream||!recDest){modal('This browser cannot record video from the page. Try Chrome on Android or desktop, or Safari on a recent iPhone.');return;}
+  if(mime===null||!cv.captureStream||!recDest){modal('THIS BROWSER CAN\'T RECORD VIDEO');return;}
   if(playing)stop();
   const lenSel=$('eLen').value,bars=expBars()*expLoops;
   if(lenSel==='chain'&&!chainOn&&S.chain.length){chainOn=true;renderChain();}
   const durS=expSteps()*expLoops*playStep();
   const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...recDest.stream.getAudioTracks()]);
-  let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{});}catch(e){try{rec=new MediaRecorder(stream);}catch(e2){modal('Could not start the recorder in this browser.');return;}}
+  let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{});}catch(e){try{rec=new MediaRecorder(stream);}catch(e2){modal('RECORDER WON\'T START');return;}}
   const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
-  exporting=true;expHidden=false;holdAwake(true);modal('Recording '+bars+(bars>1?' bars':' bar')+'. Keep this screen open.',false,false);
+  exporting=true;expHidden=false;holdAwake(true);modal('RECORDING '+bars+(bars>1?' BARS':' BAR'),false,false);
   rec.onstop=()=>{
     exporting=false;holdAwake(false);
     const type=rec.mimeType||mime||'video/webm';
     lastBlob=new Blob(chunks,{type});lastName='vbm16-beat-'+S.bpm+'bpm.'+(type.includes('mp4')?'mp4':'webm');
     const v=$('mVid');v.src=URL.createObjectURL(lastBlob);v.muted=false;
-    modal(expHidden?'The screen locked or VBM-16 left the screen while recording, so the picture may freeze partway. Keep the screen on and record again, or save this one.':'Here is your clip. Save it to your device.',true,true,'SAVE VIDEO');
+    modal(expHidden?'SCREEN LOCKED · VIDEO MAY FREEZE':'DONE',true,true,'SAVE VIDEO');
     v.play().catch(()=>{});
   };
   rec.start(1000);
@@ -2797,7 +2797,7 @@ function expBars(){const v=$('eLen').value;return v==='chain'?(S.chain.length?S.
 function renderExp(){
   document.querySelectorAll('#eLoops button').forEach(b=>b.classList.toggle('on',+b.dataset.l===expLoops));
   const b=expBars(),tot=b*expLoops,sec=expSteps()*expLoops*stepDur(),sk=expSteps()!==b*16;
-  $('eSum').innerHTML='<p>'+(sk?expSteps()+' steps':b+(b>1?' bars':' bar'))+' × '+expLoops+' = <b>'+(sk?expSteps()*expLoops+' steps':tot+' bars')+'</b>, about '+(sec<60?sec.toFixed(1)+' seconds':Math.floor(sec/60)+' min '+Math.round(sec%60)+' s')+' at '+S.bpm+' BPM. It starts on the downbeat and ends right on the bar, so it loops clean.</p>';
+  $('eSum').innerHTML='<p><b>'+(sk?expSteps()*expLoops+' STEPS':tot+(tot>1?' BARS':' BAR'))+'</b> · '+(sec<60?sec.toFixed(1)+' s':Math.floor(sec/60)+':'+String(Math.round(sec%60)).padStart(2,'0'))+'</p>';
 }
 document.querySelectorAll('#eLoops button').forEach(b=>b.onclick=()=>{expLoops=+b.dataset.l;renderExp();});
 $('eLen').onchange=renderExp;
@@ -2808,8 +2808,8 @@ $('bExpGo').onclick=()=>{$('expWin').classList.add('hidden');exportClip();};
 $('mSave').onclick=async()=>{
   if(!lastBlob)return;
   if(!downloads){$('mTxt').textContent=await saveStandalone(lastName,lastBlob);return;}
-  try{await downloads.save({filename:lastName,data:lastBlob});$('mTxt').textContent='Saved.';}
-  catch(e){$('mTxt').textContent=e&&e.code==='declined'?'Save cancelled.':'Could not save here ('+(e&&e.code||'error')+').';}
+  try{await downloads.save({filename:lastName,data:lastBlob});$('mTxt').textContent='SAVED';}
+  catch(e){$('mTxt').textContent=e&&e.code==='declined'?'CANCELLED':'COULDN\'T SAVE';}
 };
 
 /* panels: tap a title to open or fold it; hold the left part of the title and drag to reorder (VIDEO stays on top) */
