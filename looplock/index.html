@@ -310,7 +310,7 @@ input,select,textarea{font-size:16px}
   <div class="sitem"><b>Fastest way</b>Use Calibrate at the top of this page. It measures the offset for you.</div>
   <div class="sitem"><b>1. Offset first</b>The offset shortens the end of the file by the length of the app's pause, so the next downbeat lands on time. Hold the button, change the offset, export, post it privately and listen to it loop.</div>
   <div class="sitem"><b>2. Listen to passes 2, 3 and 4</b>Apps often treat the first pass differently. If the beat comes back late, raise the offset. If it comes back early, lower it. Go in 10 ms steps, then 2 or 3 ms steps once it's close.</div>
-  <div class="sitem"><b>3. Seam Quietest</b>Starts and ends the file at the quietest spot in your loop, so the app's pause lands where the beat is already quiet. It also keeps the first 120 ms of the file quiet, because Instagram mutes about the first 45 ms every time it restarts and would cut the front off a kick that starts there.</div>
+  <div class="sitem"><b>3. Seam Quietest</b>Starts and ends the file at the quietest spot in your loop, so the app's pause lands where the beat is already quiet. It also keeps the first 50 ms of the file quiet, because Instagram mutes about the first 45 ms every time it restarts.</div>
   <div class="sitem"><b>4. Master</b>Loop Lock Master cleans the low end, adds phone speaker presence, glues the beat and sets it to the loudness you pick, with peaks held at -1 dB so the app's re-encode can't clip. -14 to -12 is the sweet spot. Leave it off for Photos if you'll master elsewhere.</div>
   <div class="sitem"><b>Attack, release, crossfade</b>Small pop fixers. With Seam Quietest they barely matter. They help most with Seam set to Loop start or when a sound sits right on the cut. Release and attack only work when the offset is above 0.</div>
   <div class="sitem"><b>Tested Instagram settings</b>Offset 178, crossfade 4, Seam Quietest, attack 0, release 10, Master on at -13.</div>
@@ -3218,10 +3218,9 @@ function exportAudio(pl){
     for(let i=0;i<Lf;i++){ let v=m[i]*m[i]; if(full[1]) v+=full[1][i]*full[1][i]; cs[i+1]=cs[i]+v; }
     // energy in [e-len, e) around the loop
     const winL=(e,len)=>{ e=((e%Lf)+Lf)%Lf||Lf; const s=e-len; return s>=0?cs[e]-cs[s]:(cs[e]+cs[Lf]-cs[Lf+s]); };
-    // Instagram also mutes about the first 45 ms of the file at every restart. If a kick starts in that stretch, its
-    // attack gets cut off. So the first 120 ms after the cut must be quiet too, weighted 3x: the next hit lands after the mute.
-    const Ga=Math.round(sr*0.12);
-    let best=Infinity; for(let f=0;f<pl.N0;f++){ const e=Math.round(f*spf), en=winL(e,Gs)+3*winL(e+Ga,Ga); if(en<best-1e-9){ best=en; k=f; } }
+    // Instagram also mutes about the first 45 ms of the file at every restart, so keep that stretch quiet too
+    const Ga=Math.round(sr*0.05);
+    let best=Infinity; for(let f=0;f<pl.N0;f++){ const e=Math.round(f*spf), en=winL(e,Gs)+winL(e+Ga,Ga); if(en<best-1e-9){ best=en; k=f; } }
   }
   pl.k=k; const rot=Math.round(k*spf), T=Math.round((pl.D||pl.N/pl.fps)*sr), fadeOn=pl.g>0, Fi=Math.max(1,Math.round(sr*(S.attack!=null?S.attack:2)/1000)), Fo=Math.max(1,Math.round(sr*(S.release!=null?S.release:4)/1000));
   // sample i of the file (any i, also before 0 and after the end, for encoder warm up and flush)
