@@ -559,7 +559,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.3</div>
+    <div class="ver">VBM-16 · VERSION 0.4.4</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1815,12 +1815,14 @@ function strDraw(){
   /* fade toward shown or hidden */
   const want=now<str.show||(S.bass.on&&bassHasNotes())?1:0;str.vis+=(want-str.vis)*Math.min(1,dt*(want?3:1.6));if(Math.abs(want-str.vis)<0.003)str.vis=want;
   str.a*=Math.pow(0.12,dt);str.ph+=dt*2*Math.PI*str.rate;if(str.a<0.004)str.a=0;
-  const still=!str.a&&bassPk<=0.006&&(str.vis===0||str.vis===1);if(still&&str.drawn===str.vis)return;
+  /* while the string is showing on the video, the title string steps aside (it comes back if VIDEO is folded) */
+  const onVid=S.bass.on&&hasPads()&&!$('secVid').classList.contains('min'),tv=onVid?0:str.vis;
+  const still=(onVid||(!str.a&&bassPk<=0.006))&&(tv===0||tv===1);if(still&&str.drawn===tv)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);if(!W||!H)return;
   if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
   const g=c.getContext('2d'),m=H/2,x0=4*dpr,x1=W-4*dpr;
-  g.clearRect(0,0,W,H);str.drawn=still?str.vis:-1;if(str.vis<=0)return;
-  g.globalAlpha=str.vis;g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.lineJoin='round';strPath(g,x0,x1,m,H*0.4);
+  g.clearRect(0,0,W,H);str.drawn=still?tv:-1;if(tv<=0)return;
+  g.globalAlpha=tv;g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.lineJoin='round';strPath(g,x0,x1,m,H*0.4);
   g.stroke();g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,m,2.2*dpr,0,7);g.fill();});g.globalAlpha=1;
 }
 /* key from a track: every pad that track plays, weighted by how often, read with the same key reader the videos use */
