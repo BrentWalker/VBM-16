@@ -256,6 +256,7 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 .padGhost{position:fixed;z-index:30;width:60px;height:48px;border-radius:10px;background:var(--slate) center/cover no-repeat;box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 0 2px var(--air);pointer-events:none;font-size:11px;font-weight:700;padding:3px 5px;color:#fff}
 .tfx{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px}
 .tfx.five{grid-template-columns:repeat(5,1fr)}
+.tsel.tE{cursor:default}
 .tfx button{min-height:40px;padding:3px 2px 6px;font-size:9px;line-height:1.25;background:#313043;border-bottom:3px solid transparent;flex-direction:column;gap:1px}
 .tfx button b{font-size:11px}
 .tfx button.set{background:var(--slate)}
@@ -561,7 +562,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.9</div>
+    <div class="ver">VBM-16 · VERSION 0.5.0</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1881,7 +1882,7 @@ function renderBassLane(){
   [...lane.children].forEach((b,k)=>{const i=bassPage*16+k,c=row[i];b.className=c?'nt':tail[i]?'tl':'';b.textContent=c?noteName(c.n):'';b.classList.toggle('ph',i===bassPH);});
 }
 function renderBass(){
-  const on=!!S.bass.on;$('secBass').classList.toggle('hidden',!on);renderTfx();if(!on)return;
+  const on=!!S.bass.on;$('secBass').classList.toggle('hidden',!on);renderTfx();if($('trkE'))$('trkE').classList.toggle('hidden',!on);if(!on)return;
   $('bassName').textContent=bassKeyName();$('bKey').textContent=bassKeyName();placeBassStr();
   [...$('bSnd').children].forEach(b=>b.classList.toggle('on',b.dataset.k===S.bass.snd));
   $('bOct').textContent='C'+S.bass.oct;$('bQuant').classList.toggle('on',S.bass.quant);$('bMute').classList.toggle('on',!!muted[4]);
@@ -1889,6 +1890,7 @@ function renderBass(){
   [...$('bsKeys').children].forEach(k=>{const n=bassLow()+(+k.dataset.i);k.classList.toggle('out',S.bass.quant&&!inScale(n));k.classList.toggle('root',(((n-S.bass.root)%12)+12)%12===0);});
   renderBassLane();
 }
+function bassMute(on){muted[4]=on;if(on&&ctx){const now=ctx.currentTime;bassAll.forEach(v=>bassEnd(v,now,0.02));}renderTracks();if($('bsKeys').childElementCount)renderBass();}
 function bassToggle(){pushUndo();S.bass.on=!S.bass.on;for(let p=0;p<16;p++)fitPatLen(p);if(!S.bass.on&&ctx&&bassV)bassEnd(bassV,ctx.currentTime,0.03);save();renderBass();
   try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(_){}
   toast(S.bass.on?'BASS TRACK ON':'BASS TRACK OFF',1200);}
@@ -1908,7 +1910,7 @@ function buildBass(){
   $('bOctU').onclick=()=>{S.bass.oct=Math.min(4,S.bass.oct+1);save();renderBass();};
   $('bQuant').onclick=()=>{S.bass.quant=!S.bass.quant;save();renderBass();};
   $('bKey').onclick=openBassKey;
-  $('bMute').onclick=()=>{muted[4]=!muted[4];if(muted[4]&&ctx&&bassV)bassEnd(bassV,ctx.currentTime,0.02);renderBass();};
+  $('bMute').onclick=()=>bassMute(!muted[4]);
   $('bPg').onclick=()=>{bassPage=(bassPage+1)%S.bassLen[editPat];renderBassLane();};
   /* bass length: 1, 2, 4, 8 bars. Growing repeats what is there, so a 1 bar line becomes 2 of the same */
   $('bBars').onclick=()=>{const p=editPat,old=S.bassLen[p],L=[1,2,4,8],nx=L[(L.indexOf(old)+1)%L.length],row=S.bassPat[p];pushUndo();
@@ -1986,6 +1988,12 @@ function buildUI(){
     m.onpointerdown=e=>{e.preventDefault();muted[t]=!muted[t];renderTracks();};
     w.append(b,m);$('tracks').append(w);trkEls.push({b,m});
   }
+  /* E: the bass. Only there once the bass is on; its M is the same switch as MUTE in the BASS panel. Its notes stay in the BASS panel */
+  {const w=document.createElement('div');w.className='track hidden';w.id='trkE';
+    const b=document.createElement('button');b.className='tsel tE';b.textContent='E';b.style.borderBottomColor=TCOL[4];b.tabIndex=-1;
+    const m=document.createElement('button');m.className='tmute';m.textContent='M';
+    m.onpointerdown=e=>{e.preventDefault();bassMute(!muted[4]);};
+    w.append(b,m);$('tracks').append(w);trkEls.push({b,m});}
   for(let s=0;s<16;s++){const b=document.createElement('button');if(s%4===0)b.classList.add('beat');stepPress(b,s);$('steps').append(b);stepEls.push(b);}
   for(let i=0;i<16;i++){const b=document.createElement('button');b.className='pad';b.innerHTML='<span class="n"></span><span class="i"></span><span class="k"></span>';b.onpointerdown=e=>{e.preventDefault();if(clearMode){clearPad(bank*16+i);return;}if(recHeld){const ep=keys?selPad:bank*16+i;b._ep=ep;eraseStart(ep);return;}b._u=tapPad(i);dragDown(e,i);};
     b.onpointermove=e=>dragMove(e,i);
@@ -2127,7 +2135,8 @@ function flash(pi,tr){
   const b=trkEls[tr]&&trkEls[tr].b;if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),90);}
 }
 function setPlayhead(s){if(curStep>=0&&stepEls[curStep])stepEls[curStep].classList.remove('ph');curStep=s;if(s>=0)stepEls[s].classList.add('ph');}
-function renderTracks(){$('secSeq').style.setProperty('--tc',TCOL[selTrack]);const tl=S.trkLen[editPat],same=tl.every(x=>x===tl[0]);trkEls.forEach(({b,m},t)=>{b.classList.toggle('sel',t===selTrack);m.classList.toggle('mu',muted[t]);b.innerHTML=TL[t]+(same?'':'<sup class="tlen">'+tl[t]+'</sup>');});}
+function renderTracks(){$('secSeq').style.setProperty('--tc',TCOL[selTrack]);const tl=S.trkLen[editPat],same=tl.every(x=>x===tl[0]);trkEls.forEach(({b,m},t)=>{m.classList.toggle('mu',muted[t]);if(t===4)return;b.classList.toggle('sel',t===selTrack);b.innerHTML=TL[t]+(same?'':'<sup class="tlen">'+tl[t]+'</sup>');});
+  const e=$('trkE');if(e)e.classList.toggle('hidden',!S.bass.on);}
 function renderSteps(){renderBassLane();
   if(viewPage>=tbars(editPat,selTrack))viewPage=0;renderTracks();
   const row=S.patterns[editPat][selTrack],off=viewPage*16;
