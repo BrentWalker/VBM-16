@@ -74,6 +74,7 @@ body.wide #panelsL,body.wide #colR>:last-child{margin-bottom:40px}
 #tracks .track{display:flex;flex:1;border-radius:10px;overflow:hidden}
 #tracks .tsel{flex:1;border-radius:0;font-weight:700;font-size:13px;border-bottom:3px solid transparent}
 #tracks .tmute{flex:0 0 30px;border-radius:0;background:var(--purple);font-size:10px}
+#tracks .tmute.solo{background:var(--air);color:var(--ink);font-weight:800}
 #tracks .tmute.mu{background:var(--fire);color:var(--ink)}
 #tracks .tsel.sel{background:var(--purple);background:color-mix(in srgb,var(--tc,#57556F) 45%,#424C60)}
 /* small light across the top of the selected track button, in its color */
@@ -562,7 +563,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.0</div>
+    <div class="ver">VBM-16 · VERSION 0.5.1</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1910,7 +1911,7 @@ function buildBass(){
   $('bOctU').onclick=()=>{S.bass.oct=Math.min(4,S.bass.oct+1);save();renderBass();};
   $('bQuant').onclick=()=>{S.bass.quant=!S.bass.quant;save();renderBass();};
   $('bKey').onclick=openBassKey;
-  $('bMute').onclick=()=>bassMute(!muted[4]);
+  $('bMute').onclick=()=>{solo=null;bassMute(!muted[4]);};
   $('bPg').onclick=()=>{bassPage=(bassPage+1)%S.bassLen[editPat];renderBassLane();};
   /* bass length: 1, 2, 4, 8 bars. Growing repeats what is there, so a 1 bar line becomes 2 of the same */
   $('bBars').onclick=()=>{const p=editPat,old=S.bassLen[p],L=[1,2,4,8],nx=L[(L.indexOf(old)+1)%L.length],row=S.bassPat[p];pushUndo();
@@ -1979,20 +1980,33 @@ function buildMst(){
       mstSet(k,v0+(y0-e.clientY)/160*(eq?2*MEQ[k].r:100));});
     const up=()=>{clearTimeout(holdT);id=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
   renderMst();}
+/* M buttons: tap mutes or unmutes that track. Hold one to SOLO it (every other track muted); hold it again to put
+   every mute back the way it was. Holding another M while soloed moves the solo there */
+let solo=null;/* {t, prev: mutes before the solo} */
+const liveTracks=()=>S.bass.on?[0,1,2,3,4]:[0,1,2,3];
+function setMute(t,on){if(t===4)bassMute(on);else{muted[t]=on;renderTracks();}}
+function muteBtn(m,t){let tm=null,held=false;
+  m.onpointerdown=e=>{e.preventDefault();held=false;clearTimeout(tm);
+    tm=setTimeout(()=>{held=true;try{navigator.vibrate&&navigator.vibrate(20);}catch(_){}
+      if(solo&&solo.t===t){const p=solo.prev;solo=null;liveTracks().forEach(k=>setMute(k,!!p[k]));toast('SOLO OFF',900);}
+      else{const prev=solo?solo.prev:muted.slice();solo={t,prev};liveTracks().forEach(k=>setMute(k,k!==t));toast('SOLO '+TL[t],900);}
+      renderTracks();},450);};
+  m.onpointerup=()=>{clearTimeout(tm);if(held)return;solo=null;setMute(t,!muted[t]);};
+  m.onpointercancel=m.onpointerleave=()=>clearTimeout(tm);m.oncontextmenu=e=>e.preventDefault();}
 function buildUI(){
   for(let t=0;t<4;t++){
     const w=document.createElement('div');w.className='track';
     const b=document.createElement('button');b.className='tsel';b.textContent=TL[t];b.style.borderBottomColor=TCOL[t];
     b.onpointerdown=e=>{e.preventDefault();selTrack=t;selStep=-1;renderTracks();renderSteps();if(view==='focus')renderTransport();};
     const m=document.createElement('button');m.className='tmute';m.textContent='M';
-    m.onpointerdown=e=>{e.preventDefault();muted[t]=!muted[t];renderTracks();};
+    muteBtn(m,t);
     w.append(b,m);$('tracks').append(w);trkEls.push({b,m});
   }
   /* E: the bass. Only there once the bass is on; its M is the same switch as MUTE in the BASS panel. Its notes stay in the BASS panel */
   {const w=document.createElement('div');w.className='track hidden';w.id='trkE';
     const b=document.createElement('button');b.className='tsel tE';b.textContent='E';b.style.borderBottomColor=TCOL[4];b.tabIndex=-1;
     const m=document.createElement('button');m.className='tmute';m.textContent='M';
-    m.onpointerdown=e=>{e.preventDefault();bassMute(!muted[4]);};
+    muteBtn(m,4);
     w.append(b,m);$('tracks').append(w);trkEls.push({b,m});}
   for(let s=0;s<16;s++){const b=document.createElement('button');if(s%4===0)b.classList.add('beat');stepPress(b,s);$('steps').append(b);stepEls.push(b);}
   for(let i=0;i<16;i++){const b=document.createElement('button');b.className='pad';b.innerHTML='<span class="n"></span><span class="i"></span><span class="k"></span>';b.onpointerdown=e=>{e.preventDefault();if(clearMode){clearPad(bank*16+i);return;}if(recHeld){const ep=keys?selPad:bank*16+i;b._ep=ep;eraseStart(ep);return;}b._u=tapPad(i);dragDown(e,i);};
@@ -2135,7 +2149,7 @@ function flash(pi,tr){
   const b=trkEls[tr]&&trkEls[tr].b;if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),90);}
 }
 function setPlayhead(s){if(curStep>=0&&stepEls[curStep])stepEls[curStep].classList.remove('ph');curStep=s;if(s>=0)stepEls[s].classList.add('ph');}
-function renderTracks(){$('secSeq').style.setProperty('--tc',TCOL[selTrack]);const tl=S.trkLen[editPat],same=tl.every(x=>x===tl[0]);trkEls.forEach(({b,m},t)=>{m.classList.toggle('mu',muted[t]);if(t===4)return;b.classList.toggle('sel',t===selTrack);b.innerHTML=TL[t]+(same?'':'<sup class="tlen">'+tl[t]+'</sup>');});
+function renderTracks(){$('secSeq').style.setProperty('--tc',TCOL[selTrack]);const tl=S.trkLen[editPat],same=tl.every(x=>x===tl[0]);trkEls.forEach(({b,m},t)=>{m.classList.toggle('mu',muted[t]);m.classList.toggle('solo',!!solo&&solo.t===t);m.textContent=solo&&solo.t===t?'S':'M';if(t===4)return;b.classList.toggle('sel',t===selTrack);b.innerHTML=TL[t]+(same?'':'<sup class="tlen">'+tl[t]+'</sup>');});
   const e=$('trkE');if(e)e.classList.toggle('hidden',!S.bass.on);}
 function renderSteps(){renderBassLane();
   if(viewPage>=tbars(editPat,selTrack))viewPage=0;renderTracks();
