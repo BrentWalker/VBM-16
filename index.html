@@ -561,7 +561,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.8</div>
+    <div class="ver">VBM-16 · VERSION 0.4.9</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -986,7 +986,7 @@ async function grabNow(src,s,len,slip,onProg){
     if(!await seekV(src.video,Math.max(0,Math.min(vmax,s+slip+k*len/n)))||src.video.readyState<2)frames.bad=true;
     const c=document.createElement('canvas');c.width=FW;c.height=FH;
     try{c.getContext('2d').drawImage(src.video,0,0,FW,FH);}catch(e){frames.bad=true;}
-    frames.push(c);if(onProg)onProg(k+1,n);
+    frames.push(await keepFrame(c));if(onProg)onProg(k+1,n);
   }
   return frames;
 }
@@ -996,7 +996,7 @@ async function makePad(src,s,len,onProg,slip){
   slip=slip||0;
   const frames=await grabFrames(src,s,len,slip,onProg);
   const P=PROF[src.type];if(P&&P.cat)cut.cat=P.cat;
-  return {...cut,srcId:src.id,srcName:src.name,srcKey:src.key?src.key.long:null,start:s,len,slip,frames,fps:frames.length/len,thumb:frames[0].toDataURL('image/jpeg',0.6)};
+  return {...cut,srcId:src.id,srcName:src.name,srcKey:src.key?src.key.long:null,start:s,len,slip,frames,fps:frames.length/len,thumb:thumbOf(frames[0],0.6)};
 }
 
 let pendingVid=null;
@@ -2447,7 +2447,7 @@ async function cutPiece(src,old,a,b,prog){
   return cutPieceSync(old,a,b);}
 function cutPieceSync(old,a,b){
   const c=cutBuffer(old.buf,a,b-a),L=old.buf.duration,n=old.frames.length,i0=Math.min(n-1,Math.floor(a/L*n)),i1=Math.max(i0+1,Math.ceil(b/L*n)),fr=old.frames.slice(i0,i1);
-  return {...old,...c,cat:old.cat,start:(old.start||0)+a,len:b-a,frames:fr,fps:fr.length/(b-a),thumb:fr[0]?fr[0].toDataURL('image/jpeg',0.6):old.thumb};}
+  return {...old,...c,cat:old.cat,start:(old.start||0)+a,len:b-a,frames:fr,fps:fr.length/(b-a),thumb:fr[0]?thumbOf(fr[0],0.6):old.thumb};}
 /* save the lines to the pad: the sound is swapped right away so the next hit plays the new loop,
    the video frames follow in the background */
 function trimCommit(){
@@ -2468,7 +2468,7 @@ function framesLater(np,src,i){if(!src)return;
   (async()=>{await src._gq;if(pads[i]!==np)return;
     let fr=await grabFrames(src,np.start,np.len,np.slip);if(fr.bad&&pads[i]===np)fr=await grabFrames(src,np.start,np.len,np.slip);
     if(pads[i]!==np||!fr.length||fr.bad)return;
-    np.frames=fr;np.fps=fr.length/np.len;np.thumb=fr[0].toDataURL('image/jpeg',0.6);save();renderPads();})().catch(()=>{});}
+    np.frames=fr;np.fps=fr.length/np.len;np.thumb=thumbOf(fr[0],0.6);save();renderPads();})().catch(()=>{});}
 /* hold the loop and drag it off the wave onto a pad: that pad gets a copy of the loop and its settings */
 function copySlice(c,b){const old=pads[c.from];if(!old)return;pushUndo();let np;
   try{np=slicePad(old,c.src,c.s,c.e);}catch(e){toast('Could not copy to pad '+padLabel(b)+'.',1600);return;}
@@ -2837,7 +2837,7 @@ async function runSlip(){
     const {pad,src,idx}=slipJob;slipJob=null;const target=pad.slipTarget;
     $('pSlNote').textContent='Updating video…';
     const frames=await grabFrames(src,pad.start,pad.len,target);
-    if(pads[idx]===pad){const np={...pad,frames,fps:frames.length/pad.len,slip:target,slipTarget:null,thumb:frames[0].toDataURL('image/jpeg',0.6)};pads[idx]=np;if(slipJob&&slipJob.pad===pad){slipJob.pad=np;np.slipTarget=pad.slipTarget;}renderPads();}
+    if(pads[idx]===pad){const np={...pad,frames,fps:frames.length/pad.len,slip:target,slipTarget:null,thumb:thumbOf(frames[0],0.6)};pads[idx]=np;if(slipJob&&slipJob.pad===pad){slipJob.pad=np;np.slipTarget=pad.slipTarget;}renderPads();}
   }
   slipBusy=false;renderPadPanel();padsChanged();
 }
@@ -2877,7 +2877,12 @@ function encodeWav(buf){
   let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true);o+=2;}
   return new Blob([ab],{type:'audio/wav'});
 }
-const toBlob=c=>new Promise(r=>{try{c.toBlob(b=>r(b),'image/jpeg',0.82);}catch(e){r(null);}});
+/* pad pictures are kept as image bitmaps, not canvases: iPhones blank out canvases once all of them together pass about
+   384 MB, which a full set of 128 video pads can reach. Bitmaps don't count toward that limit */
+async function keepFrame(c){try{if(window.createImageBitmap){const bm=await createImageBitmap(c);c.width=c.height=0;return bm;}}catch(e){}return c;}
+function frameCanvas(f){if(f instanceof HTMLCanvasElement)return [f,false];const c=document.createElement('canvas');c.width=f.width;c.height=f.height;c.getContext('2d').drawImage(f,0,0);return [c,true];}
+function thumbOf(f,q){if(!f)return '';const [c,tmp]=frameCanvas(f);let u='';try{u=c.toDataURL('image/jpeg',q||0.6);}catch(e){}if(tmp)c.width=c.height=0;return u;}
+const toBlob=f=>new Promise(r=>{const [c,tmp]=frameCanvas(f);try{c.toBlob(b=>{if(tmp)c.width=c.height=0;r(b);},'image/jpeg',0.82);}catch(e){r(null);}});
 const recCache=new WeakMap();
 async function padRecord(p){
   if(recCache.has(p))return recCache.get(p);
@@ -2886,18 +2891,18 @@ async function padRecord(p){
   recCache.set(p,rec);return rec;
 }
 function reverseOf(buf){const rb=ctx.createBuffer(buf.numberOfChannels,buf.length,buf.sampleRate);for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c),r=rb.getChannelData(c),n=d.length;for(let i=0;i<n;i++)r[i]=d[n-1-i];}return rb;}
-async function blobToCanvas(b){
+async function blobToFrame(b){
   const c=document.createElement('canvas');
-  try{const bm=await createImageBitmap(b);c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);return c;}
-  catch(e){return await new Promise(r=>{const im=new Image(),u=URL.createObjectURL(b);im.onload=()=>{c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);r(c);};im.onerror=()=>{c.width=c.height=8;r(c);};im.src=u;});}
+  try{return await createImageBitmap(b);}/* a bitmap, like freshly grabbed frames */
+  catch(e){return await new Promise(r=>{const im=new Image(),u=URL.createObjectURL(b);im.onload=async()=>{c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);r(await keepFrame(c));};im.onerror=()=>{c.width=c.height=8;r(c);};im.src=u;});}
 }
 async function padFromRecord(rec){
   initAudio();
   const buf=await decode(await rec.wav.arrayBuffer()),frames=[];
-  for(const b of rec.frames)if(b)frames.push(await blobToCanvas(b));
+  for(const b of rec.frames)if(b)frames.push(await blobToFrame(b));
   if(!frames.length)frames.push(demoFrame(rec.meta.cat in CATS?rec.meta.cat:'TONE',(rec.meta.name||'PAD').slice(0,10),0,0));
   const len=buf.duration,m=rec.meta;rec.meta.len=len;
-  const p={buf,rbuf:reverseOf(buf),cat:m.cat||'TONE',name:m.name||undefined,len,start:m.start||0,slip:m.slip||0,srcId:null,srcName:m.srcName,srcKey:m.srcKey||null,frames,fps:frames.length/len,thumb:frames[0].toDataURL('image/jpeg',0.6)};
+  const p={buf,rbuf:reverseOf(buf),cat:m.cat||'TONE',name:m.name||undefined,len,start:m.start||0,slip:m.slip||0,srcId:null,srcName:m.srcName,srcKey:m.srcKey||null,frames,fps:frames.length/len,thumb:thumbOf(frames[0],0.6)};
   recCache.set(p,rec);return p;
 }
 function stateJSON(){return {bpm:S.bpm,swing:S.swing,format:S.format,trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,tv:S.tv,duckBy:S.duckBy,duckCfg:S.duckCfg,mst:S.mst,bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patterns:S.patterns,patLen:S.patLen,trkLen:S.trkLen,skip:S.skip,chain:S.chain,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze};}
@@ -3025,7 +3030,7 @@ async function loadSampleList(list){
     let buf;try{buf=await decode(await it.blob.arrayBuffer());}catch(e){continue;}
     const name=it.name.replace(/\.[^.]+$/,'').replace(/^\d+[-_ ]*/,'').slice(0,14)||('PAD '+(at+1));
     const cat=classify(mono(buf),buf.sampleRate),frames=[];for(let k=0;k<8;k++)frames.push(demoFrame(cat,name.toUpperCase().slice(0,10),at,k/7));
-    pads[at]={buf,rbuf:reverseOf(buf),cat,name,len:buf.duration,start:0,slip:0,srcId:null,srcName:null,frames,fps:8/buf.duration,thumb:frames[0].toDataURL('image/jpeg',0.6)};
+    pads[at]={buf,rbuf:reverseOf(buf),cat,name,len:buf.duration,start:0,slip:0,srcId:null,srcName:null,frames,fps:8/buf.duration,thumb:thumbOf(frames[0],0.6)};
     typeDefaults(at,{type:'DRUMS'});at++;n++;
   }
   save();$('empty').classList.add('hidden');renderAll();padsChanged();
