@@ -171,8 +171,8 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .dkPond canvas{display:block;width:100%;height:100%}
 /* the bass string on the GROOVE title: plucks with the bass, and now and then on its own */
-#secGroove h3{position:relative}
-.bStr{position:absolute;top:50%;height:22px;margin-top:-11px;left:var(--dkL,150px);right:28px;pointer-events:none;opacity:.32}
+#secGroove h3,#secBass h3{position:relative}
+.bStr{position:absolute;top:50%;height:22px;margin-top:-11px;left:var(--dkL,150px);right:var(--dkR,28px);pointer-events:none;opacity:.32}
 .bStr canvas{display:block;width:100%;height:100%}
 /* the WAVEFORM panel */
 #tdWaveW{position:relative;height:150px}
@@ -472,7 +472,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="ctl"><label>SWING</label><input type="range" id="gSw" min="0" max="60" step="1" value="0"><output id="oSw">0%</output></div>
     <div class="row"><button id="gTap" class="tapB">TAP TEMPO</button><button id="gCount">COUNT IN</button></div>
   </section>
-  <section class="panel tight hidden" id="secBass"><h3>BASS <span id="bassName"></span></h3>
+  <section class="panel tight hidden" id="secBass"><h3>BASS <span id="bassName"></span><i class="bStr" aria-hidden="true"><canvas id="bStrB"></canvas></i></h3>
     <div class="row seg" id="bSnd"></div>
     <div class="row"><button id="bKey" class="val">KEY</button><button id="bOctD">OCT -</button><button id="bOct" class="val">C2</button><button id="bOctU">OCT +</button><button id="bQuant">SCALE</button></div>
     <div class="bkeys" id="bsKeys"></div>
@@ -561,7 +561,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.6</div>
+    <div class="ver">VBM-16 · VERSION 0.4.7</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1440,7 +1440,9 @@ function pondGo(){if(pond&&!pond.stop&&pond.live)return;const c=$('dkPondC');if(
 function pondLater(){setTimeout(pondGo,9000+Math.random()*26000);}
 setTimeout(pondGo,4000+Math.random()*8000);
 
-function placeDuck(){try{const L=(gripW()+8)+'px';$('secFx').querySelector('h3').style.setProperty('--dkL',L);$('secGroove').querySelector('h3').style.setProperty('--dkL',L);}catch(e){}}
+/* the BASS string sits between the title grip and the key name on the right */
+function placeBassStr(){try{const h=$('secBass').querySelector('h3'),sp=$('bassName');h.style.setProperty('--dkL',(gripW()+8)+'px');h.style.setProperty('--dkR',(h.clientWidth-sp.offsetLeft+10)+'px');}catch(e){}}
+function placeDuck(){try{const L=(gripW()+8)+'px';$('secFx').querySelector('h3').style.setProperty('--dkL',L);$('secGroove').querySelector('h3').style.setProperty('--dkL',L);placeBassStr();}catch(e){}}
 window.addEventListener('resize',placeDuck);setTimeout(placeDuck,0);
 const duckTracks=()=>S.bass.on?[0,1,2,3,4]:[0,1,2,3];
 /* the secret ducker lives just past the grip in the TRACK FX title */
@@ -1817,7 +1819,7 @@ function bassStringOverlay(W,H,g){
    it fades in by itself, plucks once, rings out and fades away, like the ducks */
 const str={a:0,ph:0,rate:8,lastV:null,t:0,vis:0,show:0,pluck:0,next:performance.now()+12000+Math.random()*25000,drawn:false};
 function strDraw(){
-  const c=$('bStrC');if(!c)return;const now=performance.now(),dt=Math.min(0.05,(now-(str.t||now))/1000);str.t=now;
+  if(!$('bStrC'))return;const now=performance.now(),dt=Math.min(0.05,(now-(str.t||now))/1000);str.t=now;
   if(S.bass.on&&bassV&&bassV!==str.lastV&&ctx&&bassV.start<=ctx.currentTime+0.01){str.lastV=bassV;str.a=Math.max(str.a,0.55+S.bass.vol/250);str.rate=6+Math.min(10,bassV.f/12);str.show=now+1800;}
   else if(S.bass.on&&bassLv>0.03){str.a=Math.max(str.a,Math.min(0.8,bassLv));str.show=now+1800;}
   if(now>str.next){str.next=now+15000+Math.random()*30000;if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){str.pluck=now+700;str.show=now+4200;}}
@@ -1826,7 +1828,11 @@ function strDraw(){
   const want=now<str.show||(S.bass.on&&bassHasNotes())?1:0;str.vis+=(want-str.vis)*Math.min(1,dt*(want?3:1.6));if(Math.abs(want-str.vis)<0.003)str.vis=want;
   str.a*=Math.pow(0.12,dt);str.ph+=dt*2*Math.PI*str.rate;if(str.a<0.004)str.a=0;
   /* while the string is showing on the video, the title string steps aside (it comes back if VIDEO is folded) */
+  /* where the string lives: on the video when it is showing there; otherwise on the BASS title once the bass has a sequence
+     (and the BASS panel is open); otherwise on GROOVE */
   const onVid=S.bass.on&&hasPads()&&!$('secVid').classList.contains('min'),tv=onVid?0:str.vis;
+  const where=S.bass.on&&bassHasNotes()&&!$('secBass').classList.contains('min')?'bStrB':'bStrC',c=$(where);
+  if(str.where!==where){const o=$(str.where);if(o)o.getContext('2d').clearRect(0,0,o.width,o.height);str.where=where;str.drawn=-1;}
   const still=(onVid||(!str.a&&bassPk<=0.006))&&(tv===0||tv===1);if(still&&str.drawn===tv)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);if(!W||!H)return;
   if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
@@ -1876,7 +1882,7 @@ function renderBassLane(){
 }
 function renderBass(){
   const on=!!S.bass.on;$('secBass').classList.toggle('hidden',!on);renderTfx();if(!on)return;
-  $('bassName').textContent=bassKeyName();$('bKey').textContent=bassKeyName();
+  $('bassName').textContent=bassKeyName();$('bKey').textContent=bassKeyName();placeBassStr();
   [...$('bSnd').children].forEach(b=>b.classList.toggle('on',b.dataset.k===S.bass.snd));
   $('bOct').textContent='C'+S.bass.oct;$('bQuant').classList.toggle('on',S.bass.quant);$('bMute').classList.toggle('on',!!muted[4]);
   $('bVol').value=S.bass.vol;$('oBVol').textContent=S.bass.vol;$('bTune').value=S.bass.tune;$('oBTune').textContent=tuneTxt();
