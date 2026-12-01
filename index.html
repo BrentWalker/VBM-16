@@ -163,6 +163,10 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .dkPond{position:absolute;top:50%;height:22px;margin-top:-11px;left:var(--dkL,150px);right:28px;pointer-events:none;opacity:.3;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
 .dkPond canvas{display:block;width:100%;height:100%}
+/* the bass string on the GROOVE title: plucks with the bass, and now and then on its own */
+#secGroove h3{position:relative}
+.bStr{position:absolute;top:50%;height:22px;margin-top:-11px;left:var(--dkL,150px);right:28px;pointer-events:none;opacity:.32}
+.bStr canvas{display:block;width:100%;height:100%}
 /* the WAVEFORM panel */
 #tdWaveW{position:relative;height:150px}
 #ptWave{border-radius:4px 4px 10px 10px}
@@ -443,7 +447,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 
 
   <section class="panel" id="secGroove">
-    <h3>GROOVE</h3>
+    <h3>GROOVE<i class="bStr" aria-hidden="true"><canvas id="bStrC"></canvas></i></h3>
     <div class="ctl"><label>BPM</label><input type="range" id="gBpm" min="60" max="180" step="1" value="92"><output id="oBpm">92</output></div>
     <div class="ctl"><label>SWING</label><input type="range" id="gSw" min="0" max="60" step="1" value="0"><output id="oSw">0%</output></div>
     <div class="row"><button id="gTap" class="tapB">TAP TEMPO</button><button id="gCount">COUNT IN</button></div>
@@ -536,7 +540,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.3.0</div>
+    <div class="ver">VBM-16 · VERSION 0.3.1</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1403,7 +1407,7 @@ function pondGo(){if(pond&&!pond.stop&&pond.live)return;const c=$('dkPondC');if(
 function pondLater(){setTimeout(pondGo,9000+Math.random()*26000);}
 setTimeout(pondGo,4000+Math.random()*8000);
 
-function placeDuck(){try{const h=$('secFx').querySelector('h3');h.style.setProperty('--dkL',(gripW()+8)+'px');}catch(e){}}
+function placeDuck(){try{const L=(gripW()+8)+'px';$('secFx').querySelector('h3').style.setProperty('--dkL',L);$('secGroove').querySelector('h3').style.setProperty('--dkL',L);}catch(e){}}
 window.addEventListener('resize',placeDuck);setTimeout(placeDuck,0);
 const duckTracks=()=>S.bass.on?[0,1,2,3,4]:[0,1,2,3];
 /* the secret ducker lives just past the grip in the TRACK FX title */
@@ -1517,7 +1521,7 @@ function meters(){
 function metSwing(b){const a=$('metArm');if(!a)return;a.style.transition='transform '+(60/S.bpm).toFixed(3)+'s ease-in-out';a.style.transform='rotate('+(b%2?24:-24)+'deg)';}
 function metRest(){const a=$('metArm');if(!a)return;a.style.transition='transform .25s ease-out';a.style.transform='rotate(0deg)';}
 function loop(){
-  requestAnimationFrame(loop);meters();duckAnim();padHead();idleVids();
+  requestAnimationFrame(loop);meters();duckAnim();strDraw();padHead();idleVids();
   const now=ctx?ctx.currentTime:0;
   while(uiQ.length&&uiQ[0].t<=now){const u=uiQ.shift();bassStep(u);
     let redraw=false;
@@ -1738,6 +1742,22 @@ function bassWave(W,H){
   g2.save();g2.globalAlpha=Math.min(0.9,0.25+bassLv*1.6);g2.lineJoin='round';g2.lineCap='round';
   g2.shadowColor=COL.air;g2.shadowBlur=W*0.02;g2.strokeStyle=COL.white;g2.lineWidth=Math.max(2,W*0.006);
   g2.beginPath();for(let i=0;i<n;i+=4){const x=i/(n-1)*W,y=y0-bassBuf[z+i]*amp;i?g2.lineTo(x,y):g2.moveTo(x,y);}g2.stroke();g2.restore();
+}
+/* the string: a standing wave that rings when a bass note starts and follows the bass level; idle, it plucks itself every so often */
+const str={a:0,ph:0,rate:8,lastV:null,t:0,next:performance.now()+15000+Math.random()*25000,drawn:false};
+function strDraw(){
+  const c=$('bStrC');if(!c)return;const now=performance.now(),dt=Math.min(0.05,(now-(str.t||now))/1000);str.t=now;
+  if(S.bass.on&&bassV&&bassV!==str.lastV&&ctx&&bassV.start<=ctx.currentTime+0.01){str.lastV=bassV;str.a=Math.max(str.a,0.55+S.bass.vol/250);str.rate=6+Math.min(10,bassV.f/12);}
+  else if(S.bass.on&&bassLv>0.03)str.a=Math.max(str.a,Math.min(0.8,bassLv));
+  if(now>str.next){str.next=now+15000+Math.random()*30000;if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){str.a=0.75;str.rate=9;}}
+  str.a*=Math.pow(0.12,dt);str.ph+=dt*2*Math.PI*str.rate;
+  if(str.a<0.004){if(str.drawn)return;str.a=0;}
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);if(!W||!H)return;
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
+  const g=c.getContext('2d'),m=H/2,x0=4*dpr,x1=W-4*dpr,L=x1-x0,A=str.a*H*0.4;
+  g.clearRect(0,0,W,H);g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.beginPath();
+  for(let i=0;i<=60;i++){const u=i/60,x=x0+u*L,y=m+A*(Math.sin(Math.PI*u)*Math.cos(str.ph)+0.25*Math.sin(2*Math.PI*u)*Math.cos(str.ph*2.03));i?g.lineTo(x,y):g.moveTo(x,y);}
+  g.stroke();g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,m,2.2*dpr,0,7);g.fill();});str.drawn=str.a<0.004;
 }
 /* key from a track: every pad that track plays, weighted by how often, read with the same key reader the videos use */
 function bassDetect(tr){
