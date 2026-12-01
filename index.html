@@ -548,7 +548,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.3.3</div>
+    <div class="ver">VBM-16 · VERSION 0.3.4</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1746,21 +1746,26 @@ function bassWave(W,H){
   g2.shadowColor=COL.air;g2.shadowBlur=W*0.02;g2.strokeStyle=COL.white;g2.lineWidth=Math.max(2,W*0.006);
   g2.beginPath();for(let i=0;i<n;i+=4){const x=i/(n-1)*W,y=y0-bassBuf[z+i]*amp;i?g2.lineTo(x,y):g2.moveTo(x,y);}g2.stroke();g2.restore();
 }
-/* the string: a standing wave that rings when a bass note starts and follows the bass level; idle, it plucks itself every so often */
-const str={a:0,ph:0,rate:8,lastV:null,t:0,next:performance.now()+15000+Math.random()*25000,drawn:false};
+/* the string: hidden most of the time. It fades in while the bass plays (and a little after), and every so often
+   it fades in by itself, plucks once, rings out and fades away, like the ducks */
+const str={a:0,ph:0,rate:8,lastV:null,t:0,vis:0,show:0,pluck:0,next:performance.now()+12000+Math.random()*25000,drawn:false};
 function strDraw(){
   const c=$('bStrC');if(!c)return;const now=performance.now(),dt=Math.min(0.05,(now-(str.t||now))/1000);str.t=now;
-  if(S.bass.on&&bassV&&bassV!==str.lastV&&ctx&&bassV.start<=ctx.currentTime+0.01){str.lastV=bassV;str.a=Math.max(str.a,0.55+S.bass.vol/250);str.rate=6+Math.min(10,bassV.f/12);}
-  else if(S.bass.on&&bassLv>0.03)str.a=Math.max(str.a,Math.min(0.8,bassLv));
-  if(now>str.next){str.next=now+15000+Math.random()*30000;if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){str.a=0.75;str.rate=9;}}
-  str.a*=Math.pow(0.12,dt);str.ph+=dt*2*Math.PI*str.rate;
-  if(str.a<0.004){if(str.drawn)return;str.a=0;}
+  if(S.bass.on&&bassV&&bassV!==str.lastV&&ctx&&bassV.start<=ctx.currentTime+0.01){str.lastV=bassV;str.a=Math.max(str.a,0.55+S.bass.vol/250);str.rate=6+Math.min(10,bassV.f/12);str.show=now+1800;}
+  else if(S.bass.on&&bassLv>0.03){str.a=Math.max(str.a,Math.min(0.8,bassLv));str.show=now+1800;}
+  if(now>str.next){str.next=now+15000+Math.random()*30000;if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){str.pluck=now+700;str.show=now+4200;}}
+  if(str.pluck&&now>=str.pluck){str.pluck=0;str.a=0.75;str.rate=9;}
+  /* fade toward shown or hidden */
+  const want=now<str.show?1:0;str.vis+=(want-str.vis)*Math.min(1,dt*(want?3:1.6));if(Math.abs(want-str.vis)<0.003)str.vis=want;
+  str.a*=Math.pow(0.12,dt);str.ph+=dt*2*Math.PI*str.rate;if(str.a<0.004)str.a=0;
+  const still=!str.a&&(str.vis===0||str.vis===1);if(still&&str.drawn===str.vis)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);if(!W||!H)return;
   if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
   const g=c.getContext('2d'),m=H/2,x0=4*dpr,x1=W-4*dpr,L=x1-x0,A=str.a*H*0.4;
-  g.clearRect(0,0,W,H);g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.beginPath();
+  g.clearRect(0,0,W,H);str.drawn=still?str.vis:-1;if(str.vis<=0)return;
+  g.globalAlpha=str.vis;g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.beginPath();
   for(let i=0;i<=60;i++){const u=i/60,x=x0+u*L,y=m+A*(Math.sin(Math.PI*u)*Math.cos(str.ph)+0.25*Math.sin(2*Math.PI*u)*Math.cos(str.ph*2.03));i?g.lineTo(x,y):g.moveTo(x,y);}
-  g.stroke();g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,m,2.2*dpr,0,7);g.fill();});str.drawn=str.a<0.004;
+  g.stroke();g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,m,2.2*dpr,0,7);g.fill();});g.globalAlpha=1;
 }
 /* key from a track: every pad that track plays, weighted by how often, read with the same key reader the videos use */
 function bassDetect(tr){
