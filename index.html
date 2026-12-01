@@ -559,7 +559,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.3.6</div>
+    <div class="ver">VBM-16 · VERSION 0.3.7</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1546,7 +1546,7 @@ function meters(){
 function metSwing(b){const a=$('metArm');if(!a)return;a.style.transition='transform '+(60/S.bpm).toFixed(3)+'s ease-in-out';a.style.transform='rotate('+(b%2?24:-24)+'deg)';}
 function metRest(){const a=$('metArm');if(!a)return;a.style.transition='transform .25s ease-out';a.style.transform='rotate(0deg)';}
 function loop(){
-  requestAnimationFrame(loop);meters();duckAnim();strDraw();padHead();idleVids();
+  requestAnimationFrame(loop);meters();duckAnim();bassLevel();strDraw();padHead();idleVids();
   const now=ctx?ctx.currentTime:0;
   while(uiQ.length&&uiQ[0].t<=now){const u=uiQ.shift();bassStep(u);
     let redraw=false;
@@ -1607,7 +1607,6 @@ function loop(){
   if(shook)g2.restore();
   g2.globalAlpha=1;post(W,H);
   if(VO.fx.vhs)vhs(W,H);
-  if(S.bass.on)bassLevel();
   /* WAVE and TAG sit on the screen, not the video: an overlay the size of the player (not zoomed). Exports draw them into the clip. */
   const oc=$('ovc');
   const bsOn=S.bass.on&&str.vis>0.01;
@@ -1732,7 +1731,7 @@ const BSND=[['sub','SUB'],['808','808'],['reese','REESE']];
 const inScale=n=>SCALES[S.bass.scale].includes((((n-S.bass.root)%12)+12)%12);
 function quantNote(n){if(!S.bass.quant||inScale(n))return n;for(let d=1;d<7;d++){if(inScale(n-d))return n-d;if(inScale(n+d))return n+d;}return n;}
 const bassLow=()=>12*(S.bass.oct+1);/* C of the chosen octave */
-let bassLastN=null,bassPage=0,bassPH=-1,bassLv=0;const bassBuf=new Float32Array(1024);
+let bassLastN=null,bassPage=0,bassPH=-1,bassLv=0,bassPk=0,bassZ=0;const bassBuf=new Float32Array(2048);
 const bassSat=(()=>{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/1023*2-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8);}return c;})();
 /* one bass voice at a time: a new note cuts the last one; the 808 glides from a note that is still sounding */
 function bassNote(n,t,dur){
@@ -1760,15 +1759,25 @@ function bassEnd(v,t,tau){if(!v||v.done)return;v.done=true;if(t>=v.end)return;
   try{v.out.gain.cancelScheduledValues(t);v.out.gain.setTargetAtTime(0,t,tau||0.02);}catch(e){}
   v.src.forEach(o=>{try{o.stop(t+(tau||0.02)*6+0.02);}catch(e){}});v.end=t;}
 /* how loud track E is right now (drives the string) */
-function bassLevel(){if(!bassAn)return;bassAn.getFloatTimeDomainData(bassBuf);let pk=0;for(let i=0;i<bassBuf.length;i++){const a=Math.abs(bassBuf[i]);if(a>pk)pk=a;}bassLv=Math.max(pk,bassLv*0.9);}
+function bassLevel(){if(!bassAn||!S.bass.on){bassLv*=0.9;bassPk=0;return;}bassAn.getFloatTimeDomainData(bassBuf);let pk=0;for(let i=0;i<bassBuf.length;i++){const a=Math.abs(bassBuf[i]);if(a>pk)pk=a;}
+  bassPk=pk;bassLv=Math.max(pk,bassLv*0.9);
+  /* start the picture on a rising zero crossing so the shape holds still instead of sliding */
+  bassZ=0;for(let i=1;i<1024;i++)if(bassBuf[i-1]<0&&bassBuf[i]>=0){bassZ=i;break;}}
+/* the string's shape, pinned at both pegs. With bass sounding it is the real wave of track E (1024 samples, about 2 hundredths
+   of a second), so SUB bends smooth, REESE buzzes, drive and ducking show; quiet, it is the simulated pluck */
+function strPath(g,x0,x1,m,Amax){const L=x1-x0,real=bassPk>0.006;
+  const A=real?Amax*Math.min(1,bassPk*2.4)/Math.max(bassPk,0.02):Amax*str.a;
+  g.beginPath();
+  for(let i=0;i<=96;i++){const u=i/96,x=x0+u*L,pin=Math.sqrt(Math.sin(Math.PI*u));
+    const d=real?bassBuf[bassZ+Math.round(u*1023)]*pin:Math.sin(Math.PI*u)*Math.cos(str.ph)+0.25*Math.sin(2*Math.PI*u)*Math.cos(str.ph*2.03);
+    const y=m+A*d;i?g.lineTo(x,y):g.moveTo(x,y);}}
 const bassHasNotes=()=>S.bassPat.some(r=>r.some(Boolean));
 /* the bass on the video: the same string, just under the WAVE bars, ringing with the bass. Shows while the title string shows. */
 function bassStringOverlay(W,H,g){
   const al=S.bass.on?str.vis:0;if(al<=0.01)return;
-  const y=H*0.968,x0=W*0.06,x1=W*0.94,L=x1-x0,A=str.a*H*0.024,lw=Math.max(1.5,W*0.004);
-  g.save();g.globalAlpha=al*0.9;g.strokeStyle=COL.white;g.lineWidth=lw;g.lineCap='round';g.shadowColor='rgba(49,48,67,.6)';g.shadowBlur=lw*2;g.beginPath();
-  for(let i=0;i<=80;i++){const u=i/80,x=x0+u*L,yy=y+A*(Math.sin(Math.PI*u)*Math.cos(str.ph)+0.25*Math.sin(2*Math.PI*u)*Math.cos(str.ph*2.03));i?g.lineTo(x,yy):g.moveTo(x,yy);}
-  g.stroke();g.shadowBlur=0;g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,y,lw*1.6,0,7);g.fill();});g.restore();
+  const y=H*0.968,x0=W*0.06,x1=W*0.94,lw=Math.max(1.5,W*0.004);
+  g.save();g.globalAlpha=al*0.9;g.strokeStyle=COL.white;g.lineWidth=lw;g.lineCap='round';g.lineJoin='round';g.shadowColor='rgba(49,48,67,.6)';g.shadowBlur=lw*2;
+  strPath(g,x0,x1,y,H*0.026);g.stroke();g.shadowBlur=0;g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,y,lw*1.6,0,7);g.fill();});g.restore();
 }
 /* the string: hidden most of the time. It fades in while the bass plays (and a little after), and every so often
    it fades in by itself, plucks once, rings out and fades away, like the ducks */
@@ -1782,13 +1791,12 @@ function strDraw(){
   /* fade toward shown or hidden */
   const want=now<str.show||(S.bass.on&&bassHasNotes())?1:0;str.vis+=(want-str.vis)*Math.min(1,dt*(want?3:1.6));if(Math.abs(want-str.vis)<0.003)str.vis=want;
   str.a*=Math.pow(0.12,dt);str.ph+=dt*2*Math.PI*str.rate;if(str.a<0.004)str.a=0;
-  const still=!str.a&&(str.vis===0||str.vis===1);if(still&&str.drawn===str.vis)return;
+  const still=!str.a&&bassPk<=0.006&&(str.vis===0||str.vis===1);if(still&&str.drawn===str.vis)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);if(!W||!H)return;
   if(c.width!==W||c.height!==H){c.width=W;c.height=H;}
   const g=c.getContext('2d'),m=H/2,x0=4*dpr,x1=W-4*dpr,L=x1-x0,A=str.a*H*0.4;
   g.clearRect(0,0,W,H);str.drawn=still?str.vis:-1;if(str.vis<=0)return;
-  g.globalAlpha=str.vis;g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.beginPath();
-  for(let i=0;i<=60;i++){const u=i/60,x=x0+u*L,y=m+A*(Math.sin(Math.PI*u)*Math.cos(str.ph)+0.25*Math.sin(2*Math.PI*u)*Math.cos(str.ph*2.03));i?g.lineTo(x,y):g.moveTo(x,y);}
+  g.globalAlpha=str.vis;g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.lineJoin='round';strPath(g,x0,x1,m,H*0.4);
   g.stroke();g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,m,2.2*dpr,0,7);g.fill();});g.globalAlpha=1;
 }
 /* key from a track: every pad that track plays, weighted by how often, read with the same key reader the videos use */
