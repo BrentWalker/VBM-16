@@ -20,7 +20,14 @@ header{display:flex;align-items:center;gap:6px;padding:2px 0 10px}
 .ur{font-size:18px;background:var(--slate)}
 #bExp{flex:1.7 1 0;font-size:12px;background:var(--fire);color:var(--ink);font-weight:700}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--ink);color:var(--w);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none}
+html,body{margin:0;background:var(--ink);color:var(--w);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+/* no text selection, magnifier or long-press callout anywhere (text fields still work) */
+*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input[type=text],input:not([type]),textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* while a popup is open the page behind it cannot move */
+html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
+.modal{touch-action:none}.modal .mbox{touch-action:pan-y}
+#dkCurve{touch-action:none}
 button,label.btn{touch-action:manipulation;font:inherit;color:var(--w);background:var(--slate);border:0;border-radius:10px;padding:8px 6px;font-size:12px;letter-spacing:.04em;cursor:pointer;text-align:center;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 button:disabled{opacity:.35}
 .wrap{max-width:560px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
@@ -541,7 +548,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.3.2</div>
+    <div class="ver">VBM-16 · VERSION 0.3.3</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1416,21 +1423,17 @@ function duckZone(h3,x){const r=h3.getBoundingClientRect();return x>r.left+gripW
 /* step 1: tap tracks to duck (they blink, a duck lands on each one picked), OK. Step 2: tap the pads that duck them, DONE. */
 var duckStep=1,duckPads=[];
 function duckStart(){
-  duckMode=true;duckSel=duckTracks().filter(t=>S.duckBy[t].length);duckPads=[];duckStep=1;duckPrev={};
-  document.querySelectorAll('section.panel[id]').forEach(sec=>{duckPrev[sec.id]=sec.classList.contains('min');const keep=sec.id==='secFx'||sec.id==='secPads'||sec.id==='secVid';if(!keep)sec.classList.add('min');else if(sec.id!=='secVid')sec.classList.remove('min');});
+  duckMode=true;duckSel=duckTracks().filter(t=>S.duckBy[t].length);duckPads=[];duckStep=1;
   const d=$('duckPop');d.classList.remove('hidden','bye');duckMsg();
   try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(_){}
-  renderTfx();renderPads();$('secFx').scrollIntoView({behavior:'smooth',block:'start'});
+  renderTfx();renderPads();
 }
 function duckMsg(){const m=$('duckPop').querySelector('.dmsg'),ok=$('duckOk');
   if(duckStep===1){m.textContent=duckSel.length?'DUCK '+duckSel.map(x=>TL[x]).join(' + '):'PICK TRACKS';ok.textContent='OK';ok.disabled=!duckSel.length;}
   else{m.textContent=duckPads.length?'PADS '+duckPads.map(padLabel).join(', '):'PICK PADS';ok.textContent='DONE';ok.disabled=!duckPads.length;}}
 function duckEnd(msg){
   duckMode=false;duckSel=[];duckPads=[];duckStep=1;
-  if(duckPrev)document.querySelectorAll('section.panel[id]').forEach(sec=>{if(sec.id in duckPrev)sec.classList.toggle('min',duckPrev[sec.id]);});duckPrev=null;
   const d=$('duckPop');d.classList.add('bye');setTimeout(()=>d.classList.add('hidden'),350);renderTfx();renderPads();if(msg)toast(msg,2400);
-  /* land back on the tracks, not wherever the panels shifted to */
-  requestAnimationFrame(()=>{const f=$('secFx');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});});
 }
 function duckTrack(t){
   if(duckStep!==1)return;const i=duckSel.indexOf(t);
@@ -1445,8 +1448,7 @@ function duckPad(pi){
   const i=duckPads.indexOf(pi);if(i>=0)duckPads.splice(i,1);else duckPads.push(pi);duckMsg();renderPads();
 }
 function duckOk(){
-  if(duckStep===1){if(!duckSel.length)return;duckStep=2;duckPads=[...new Set(duckSel.flatMap(t=>S.duckBy[t]))];duckMsg();renderTfx();renderPads();
-    $('secPads').scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(duckStep===1){if(!duckSel.length)return;duckStep=2;duckPads=[...new Set(duckSel.flatMap(t=>S.duckBy[t]))];duckMsg();renderTfx();renderPads();return;}
   if(!duckPads.length)return;pushUndo();const tr=[...duckSel];tr.forEach(t=>S.duckBy[t]=[...duckPads]);save();
   duckEnd('Pad'+(duckPads.length>1?'s ':' ')+duckPads.map(padLabel).join(', ')+' now duck'+(duckPads.length>1?'':'s')+' track'+(tr.length>1?'s ':' ')+tr.map(x=>TL[x]).join(' + ')+'. Hold a track slot to tune it.');
 }
@@ -1809,7 +1811,7 @@ function renderBass(){
 }
 function bassToggle(){pushUndo();S.bass.on=!S.bass.on;if(!S.bass.on&&ctx&&bassV)bassEnd(bassV,ctx.currentTime,0.03);save();renderBass();
   try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(_){}
-  toast(S.bass.on?'BASS TRACK ON':'BASS TRACK OFF',1200);if(S.bass.on)requestAnimationFrame(()=>$('secBass').scrollIntoView({behavior:'smooth',block:'start'}));}
+  toast(S.bass.on?'BASS TRACK ON':'BASS TRACK OFF',1200);}
 function buildBass(){
   BSND.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>{S.bass.snd=k;save();renderBass();
     if(!playing){audioReady();const n=bassLastN!=null?bassLastN:quantNote(bassLow()+S.bass.root);bassNote(n,ctx.currentTime+0.01,0.35);}};$('bSnd').appendChild(b);});
@@ -2555,6 +2557,8 @@ try{new ResizeObserver(()=>{document.documentElement.style.setProperty('--vbH',$
 /* a touch that starts on the locked top (title bar, transport, video), on the waveform, or in a popup never scrolls the page behind it.
    Popups that are taller than the screen still scroll inside themselves. */
 let tmScroll=null;
+{const pops=[...document.querySelectorAll('.modal')],lock=()=>document.documentElement.classList.toggle('lock',pops.some(m=>!m.classList.contains('hidden')));
+  const mo=new MutationObserver(lock);pops.forEach(m=>mo.observe(m,{attributes:true,attributeFilter:['class']}));lock();}
 document.addEventListener('touchstart',e=>{const t=e.target;tmScroll=null;if(t.closest&&t.closest('input,select,textarea'))return;/* sliders and fields keep their own touch */
   const m=t.closest&&t.closest('.modal:not(.hidden),#duckPop:not(.hidden)');
   if(m){const box=t.closest('.mbox,#duckPop');tmScroll=box&&box.scrollHeight>box.clientHeight+1?{box,y:e.touches[0].clientY}:'block';return;}
