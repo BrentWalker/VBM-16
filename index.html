@@ -269,6 +269,17 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 #duckPop.bye{animation:duckOut .35s ease-in forwards}
 #duckPop .duck{width:64px;height:58px;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#313043}
 #duckPop .duck svg{width:100%;height:100%}
+#duckPop{flex-wrap:wrap}
+/* the ducker picks right in its own box: tracks first, then pads (bank strip plus that bank's 16 pads) */
+#dkPick{flex:1 0 100%;display:flex;flex-direction:column;gap:6px}
+#dkPick .dkT,#dkPick .dkB{display:grid;gap:4px}
+#dkPick .dkT button{padding:10px 0;font-size:12px;font-weight:800;background:var(--slate);border-bottom:3px solid transparent}
+#dkPick .dkB button{padding:6px 0;font-size:10px;background:var(--slate)}
+#dkPick .dkG{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#dkPick .dkG button{aspect-ratio:1.6;padding:0;font-size:10px;background:var(--slate) center/cover no-repeat}
+#dkPick .dkG button:disabled{opacity:.25}
+#dkPick button.on{background-color:var(--air);color:var(--ink);box-shadow:inset 0 0 0 2px var(--air)}
+#dkPick .dkG button.on{box-shadow:inset 0 0 0 3px var(--air)}
 #duckPop .dtxt{flex:1;display:flex;flex-direction:column;gap:2px;font-size:12px}
 #duckPop .dtxt b{letter-spacing:.14em;color:var(--air)}
 #duckPop{max-height:calc(100vh - 20px);overflow-y:auto}
@@ -497,7 +508,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <path d="M-20 2c10 12 28 12 38 2" fill="none" stroke="#7EB3D2" stroke-width="5" stroke-linecap="round"/>
 <g id="dkHead"><circle cx="16" cy="-30" r="20" fill="#ADCFDE"/><path d="M33-31c8-3 16-1 20 4-5 5-13 6-20 3z" fill="#DC7B78"/><circle cx="22" cy="-36" r="3.8" fill="#313043"/><circle cx="23.2" cy="-37.3" r="1.3" fill="#fff"/></g>
 </g></g><path d="M0 74q7.5-6 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V110H0z" fill="#7EB3D2"/></svg></div><div class="dtxt"><b>DUCKER</b><span class="dmsg"></span></div><button id="duckOk" class="hl">OK</button><button id="duckX" aria-label="Close ducker">CLOSE</button>
-</div>
+<div id="dkPick"></div></div>
 <div id="padMoveWin" class="modal hidden">
   <div class="mbox sw">
     <div class="swT"><span>MOVE PAD</span></div>
@@ -548,7 +559,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.3.5</div>
+    <div class="ver">VBM-16 · VERSION 0.3.6</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1423,12 +1434,23 @@ function duckZone(h3,x){const r=h3.getBoundingClientRect();return x>r.left+gripW
 /* step 1: tap tracks to duck (they blink, a duck lands on each one picked), OK. Step 2: tap the pads that duck them, DONE. */
 var duckStep=1,duckPads=[];
 function duckStart(){
-  duckMode=true;duckSel=duckTracks().filter(t=>S.duckBy[t].length);duckPads=[];duckStep=1;
+  duckMode=true;duckSel=duckTracks().filter(t=>S.duckBy[t].length);duckPads=[];duckStep=1;dkBank=bank;
   const d=$('duckPop');d.classList.remove('hidden','bye');duckMsg();
   try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(_){}
   renderTfx();renderPads();
 }
-function duckMsg(){const m=$('duckPop').querySelector('.dmsg'),ok=$('duckOk');
+let dkBank=0;
+function duckPick(){const box=$('dkPick');if(!box)return;box.innerHTML='';
+  if(duckStep===1){const row=document.createElement('div');row.className='dkT';const tr=duckTracks();row.style.gridTemplateColumns='repeat('+tr.length+',1fr)';
+    tr.forEach(t=>{const b=document.createElement('button');b.textContent=TL[t];b.style.borderBottomColor=TCOL[t];b.classList.toggle('on',duckSel.includes(t));b.onclick=()=>duckTrack(t);row.appendChild(b);});box.appendChild(row);return;}
+  const bk=document.createElement('div');bk.className='dkB';bk.style.gridTemplateColumns='repeat('+NB+',1fr)';
+  for(let k=0;k<NB;k++){const b=document.createElement('button');b.textContent=k+1;b.classList.toggle('on',k===dkBank);b.onclick=()=>{dkBank=k;duckPick();};bk.appendChild(b);}
+  const g=document.createElement('div');g.className='dkG';
+  for(let i=0;i<16;i++){const pi=dkBank*16+i,p=pads[pi],b=document.createElement('button');b.textContent=padLabel(pi);b.disabled=!p;
+    if(p&&p.thumb)b.style.backgroundImage='linear-gradient(rgba(49,48,67,.45),rgba(49,48,67,.45)),url('+p.thumb+')';
+    b.classList.toggle('on',duckPads.includes(pi));b.onclick=()=>duckPad(pi);g.appendChild(b);}
+  box.appendChild(bk);box.appendChild(g);}
+function duckMsg(){duckPick();const m=$('duckPop').querySelector('.dmsg'),ok=$('duckOk');
   if(duckStep===1){m.textContent=duckSel.length?'DUCK '+duckSel.map(x=>TL[x]).join(' + '):'PICK TRACKS';ok.textContent='OK';ok.disabled=!duckSel.length;}
   else{m.textContent=duckPads.length?'PADS '+duckPads.map(padLabel).join(', '):'PICK PADS';ok.textContent='DONE';ok.disabled=!duckPads.length;}}
 function duckEnd(msg){
