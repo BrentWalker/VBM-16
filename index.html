@@ -475,7 +475,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="row"><button id="bKey" class="val">KEY</button><button id="bOctD">OCT -</button><button id="bOct" class="val">C2</button><button id="bOctU">OCT +</button><button id="bQuant">SCALE</button></div>
     <div class="bkeys" id="bsKeys"></div>
     <div class="blane" id="bLane"></div>
-    <div class="row"><button id="bPg">1/1</button><button id="bMute">MUTE</button><button id="bClr">CLEAR</button></div>
+    <div class="row"><button id="bBars">1 BAR</button><button id="bPg">1/1</button><button id="bMute">MUTE</button><button id="bClr">CLEAR</button></div>
     <div class="ctl"><label>LEVEL</label><input type="range" id="bVol" min="0" max="100" step="1" value="80"><output id="oBVol">80</output></div>
     <div class="ctl"><label>TUNE</label><input type="range" id="bTune" min="-50" max="50" step="1" value="0"><output id="oBTune">0</output></div>
   </section>
@@ -559,7 +559,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.2</div>
+    <div class="ver">VBM-16 · VERSION 0.4.3</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -650,7 +650,11 @@ const fixMst=()=>{S.mst=Object.assign({},MST_DEF,S.mst||{});};fixMst();
 /* secret bass track (E): sound, octave, key and scale, scale lock, level, mute; one note row per pattern, {n: midi note, l: steps held} */
 const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0};/* tune: cents, to match samples that are a little sharp or flat */
 const fixBass=()=>{S.bass=Object.assign({},BASS_DEF,S.bass||{});if(!['sub','808','rez','finger'].includes(S.bass.snd))S.bass.snd='rez';
-  if(!Array.isArray(S.bassPat)||S.bassPat.length!==16)S.bassPat=Array.from({length:16},()=>[]);S.bassPat=S.bassPat.map(r=>Array.isArray(r)?r:[]);};fixBass();
+  if(!Array.isArray(S.bassPat)||S.bassPat.length!==16)S.bassPat=Array.from({length:16},()=>[]);S.bassPat=S.bassPat.map(r=>Array.isArray(r)?r:[]);
+  /* the bass has its own length per pattern (1, 2, 4 or 8 bars); a longer bass makes the pattern that long and the pads loop inside it */
+  if(!Array.isArray(S.bassLen)||S.bassLen.length!==16)S.bassLen=S.patLen.map(n=>n);S.bassLen=S.bassLen.map(n=>[1,2,4,8].includes(n)?n:1);};fixBass();
+const blen=p=>S.bassLen[p]*16;
+function fitPatLen(p){S.patLen[p]=Math.max(...S.trkLen[p],S.bass.on?S.bassLen[p]:1);S.skip[p]=S.skip[p].filter(i=>i<S.patLen[p]*16);}
 const duckRel=c=>c.sync?stepDur()*(16/c.sync)*1000:c.rel;
 /* skipped steps: grayed out per pattern, the playhead jumps over them so the bar gets shorter */
 const isSkip=(p,s)=>!!(S.skip&&S.skip[p]&&S.skip[p].includes(s));
@@ -878,7 +882,7 @@ function scheduleStep(s,t){
     const evs=cellEvs(pat[tr][ts]);evs.forEach(ev=>{trigger(tr,ev.pad,ev.semi,Math.max(ctx.currentTime,t+(ev.n||0)*playStep()));lastHit[tr]=ev;});
   }
   /* secret bass track: a note can hold for several steps; the one being played live right now is not played twice */
-  if(S.bass.on&&!muted[4]){const bs=s%plen(curPat),c=S.bassPat[curPat][bs];
+  if(S.bass.on&&!muted[4]){const bs=s%blen(curPat),c=S.bassPat[curPat][bs];
     if(c&&!(bassRec&&bassRec.p===curPat&&bassRec.s===bs))bassNote(c.n,t,Math.max(0.03,c.l*playStep()-0.004));}
   if(eraseDirty){eraseDirty=false;save();if(curPat===editPat)renderSteps();renderPats();}
   const e={s,t,p:curPat};uiQ.push(e);sched.push(e);if(sched.length>48)sched.shift();
@@ -1843,16 +1847,16 @@ function nearestSched(){const now=ctx.currentTime;let b=sched[0];for(const e of 
 /* with SCALE on, a gray key (not in the key) plays nothing; with SCALE off every key plays */
 function bassDown(n){if(S.bass.quant&&!inScale(n))return null;audioReady();if(!ctx)return null;bassLastN=n;
   const v=bassNote(n,ctx.currentTime+0.005,30),h={v,n,rec:null};
-  if(playing&&recArm&&sched.length){const b=nearestSched(),st=b.s%plen(b.p);pushUndo('brec');S.bassPat[b.p][st]={n,l:1};
+  if(playing&&recArm&&sched.length){const b=nearestSched(),st=b.s%blen(b.p);pushUndo('brec');S.bassPat[b.p][st]={n,l:1};
     h.rec={p:b.p,s:st,g:b.t};bassRec=h.rec;save();renderBassLane();}
   return h;}
 function bassUp(h){if(!h)return;if(ctx&&h.v&&bassV===h.v)bassEnd(h.v,ctx.currentTime,0.03);
-  if(h.rec){const r=h.rec,b=nearestSched(),L=plen(r.p);let l=Math.round((b.t-r.g)/playStep());l=Math.max(1,Math.min(L,l));
+  if(h.rec){const r=h.rec,b=nearestSched(),L=blen(r.p);let l=Math.round((b.t-r.g)/playStep());l=Math.max(1,Math.min(L,l));
     const c=S.bassPat[r.p][r.s];if(c&&c.n===h.n)c.l=l;if(bassRec===r)bassRec=null;save();renderBassLane();}}
-function bassStep(u){if(!S.bass.on)return;const L=plen(u.p);bassPH=u.p===editPat?u.s%L:-1;
+function bassStep(u){if(!S.bass.on)return;const L=blen(u.p);bassPH=u.p===editPat?u.s%L:-1;
   if(playing&&bassPH>=0){const pg=Math.floor(bassPH/16);if(pg!==bassPage){bassPage=pg;}}renderBassLane();}
 function renderBassLane(){
-  const lane=$('bLane');if(!lane||!S.bass.on)return;const row=S.bassPat[editPat],L=plen(editPat),pages=L/16;
+  const lane=$('bLane');if(!lane||!S.bass.on)return;const row=S.bassPat[editPat],L=blen(editPat),pages=L/16;$('bBars').textContent=S.bassLen[editPat]+(S.bassLen[editPat]>1?' BARS':' BAR');
   if(bassPage>=pages)bassPage=0;$('bPg').textContent=(bassPage+1)+'/'+pages;
   /* which steps are held by an earlier note */
   const tail=new Array(L).fill(false);for(let i=0;i<L;i++){const c=row[i];if(c)for(let k=1;k<c.l&&i+k<L;k++){if(row[i+k])break;tail[i+k]=true;}}
@@ -1867,7 +1871,7 @@ function renderBass(){
   [...$('bsKeys').children].forEach(k=>{const n=bassLow()+(+k.dataset.i);k.classList.toggle('out',S.bass.quant&&!inScale(n));k.classList.toggle('root',(((n-S.bass.root)%12)+12)%12===0);});
   renderBassLane();
 }
-function bassToggle(){pushUndo();S.bass.on=!S.bass.on;if(!S.bass.on&&ctx&&bassV)bassEnd(bassV,ctx.currentTime,0.03);save();renderBass();
+function bassToggle(){pushUndo();S.bass.on=!S.bass.on;for(let p=0;p<16;p++)fitPatLen(p);if(!S.bass.on&&ctx&&bassV)bassEnd(bassV,ctx.currentTime,0.03);save();renderBass();
   try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(_){}
   toast(S.bass.on?'BASS TRACK ON':'BASS TRACK OFF',1200);}
 function buildBass(){
@@ -1887,7 +1891,12 @@ function buildBass(){
   $('bQuant').onclick=()=>{S.bass.quant=!S.bass.quant;save();renderBass();};
   $('bKey').onclick=openBassKey;
   $('bMute').onclick=()=>{muted[4]=!muted[4];if(muted[4]&&ctx&&bassV)bassEnd(bassV,ctx.currentTime,0.02);renderBass();};
-  $('bPg').onclick=()=>{bassPage=(bassPage+1)%(plen(editPat)/16);renderBassLane();};
+  $('bPg').onclick=()=>{bassPage=(bassPage+1)%S.bassLen[editPat];renderBassLane();};
+  /* bass length: 1, 2, 4, 8 bars. Growing repeats what is there, so a 1 bar line becomes 2 of the same */
+  $('bBars').onclick=()=>{const p=editPat,old=S.bassLen[p],L=[1,2,4,8],nx=L[(L.indexOf(old)+1)%L.length],row=S.bassPat[p];pushUndo();
+    if(nx>old)for(let b=old;b<nx;b++)for(let k=0;k<16;k++){const c=row[(b%old)*16+k];row[b*16+k]=c?{...c}:null;}
+    else row.length=Math.min(row.length,nx*16);
+    S.bassLen[p]=nx;fitPatLen(p);if(bassPage>=nx)bassPage=0;save();renderBassLane();renderSteps();renderPats();};
   $('bVol').oninput=e=>{pushUndo('bvol');S.bass.vol=+e.target.value;save();$('oBVol').textContent=S.bass.vol;};
   /* TUNE: up to half a semitone either way; a held note follows while you slide, double tap the number to reset */
   $('bTune').oninput=e=>{pushUndo('btune');S.bass.tune=+e.target.value;save();$('oBTune').textContent=tuneTxt();
@@ -2705,7 +2714,7 @@ $('pAud').onclick=()=>{initAudio();trigger(selTrack,selPad,0,ctx.currentTime);};
 ['psA','psB'].forEach(id=>{const el=$(id);UI.psMin=UI.psMin||{};el.classList.toggle('min',!!UI.psMin[id]);el.querySelector('.psh').onclick=()=>{const m=!el.classList.contains('min');el.classList.toggle('min',m);UI.psMin[id]=m;saveUI();if(!m)drawTrim();};});
 $('bChain').onclick=()=>{chainOn=!chainOn;renderChain();};
 $('bChainClr').onclick=()=>{pushUndo();S.chain=[];save();renderChain();};
-$('bCopy').onclick=()=>{pushUndo();const n=(editPat+1)%16;S.patterns[n]=JSON.parse(JSON.stringify(S.patterns[editPat]));S.patLen[n]=S.patLen[editPat];S.trkLen[n]=[...S.trkLen[editPat]];S.skip[n]=[...S.skip[editPat]];S.bassPat[n]=JSON.parse(JSON.stringify(S.bassPat[editPat]));save();if(!playing){curPat=editPat=n;}renderPats();renderSteps();};
+$('bCopy').onclick=()=>{pushUndo();const n=(editPat+1)%16;S.patterns[n]=JSON.parse(JSON.stringify(S.patterns[editPat]));S.patLen[n]=S.patLen[editPat];S.trkLen[n]=[...S.trkLen[editPat]];S.skip[n]=[...S.skip[editPat]];S.bassPat[n]=JSON.parse(JSON.stringify(S.bassPat[editPat]));S.bassLen[n]=S.bassLen[editPat];save();if(!playing){curPat=editPat=n;}renderPats();renderSteps();};
 /* hold to clear: a bar fills across the button, let go early to cancel */
 function holdToClear(b,ms,fn,tip){
   b.classList.add('hold');const bar=document.createElement('span');bar.className='hbar';b.appendChild(bar);
@@ -2731,7 +2740,7 @@ function setTrackLen(p,tracks,nx){
   tracks.forEach(t=>{const old=S.trkLen[p][t],row=S.patterns[p][t];
     if(nx>old)for(let b=old;b<nx;b++)for(let k=0;k<16;k++){const src=row[(b%old)*16+k];row[b*16+k]=src?JSON.parse(JSON.stringify(src)):null;}
     S.trkLen[p][t]=nx;});
-  S.patLen[p]=Math.max(...S.trkLen[p]);S.skip[p]=S.skip[p].filter(i=>i<S.patLen[p]*16);
+  fitPatLen(p);
   if(viewPage>=tbars(p,selTrack))viewPage=0;save();renderSteps();renderPats();
 }
 {let lt=null,lHeld=false;const b=$('bLen');
@@ -2751,7 +2760,7 @@ $('bKill').onclick=stopAll;
 const undoS=[],redoS=[];let lastPush={k:null,t:0};
 function snap(){return {tv:JSON.stringify(S.tv),duck:JSON.stringify(S.duckBy),duckCfg:JSON.stringify(S.duckCfg),pat:JSON.stringify(S.patterns),len:[...S.patLen],tlen:JSON.stringify(S.trkLen),skip:JSON.stringify(S.skip),chain:[...S.chain],
   pp:JSON.stringify({trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze}),
-  bass:JSON.stringify({bass:S.bass,bassPat:S.bassPat}),
+  bass:JSON.stringify({bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patLen:S.patLen}),
   pads:[...pads],srcs:sources.map(x=>({id:x.id,slip:x.slip||0}))};}
 function pushUndo(k){
   const n=performance.now();
@@ -2852,9 +2861,9 @@ async function padFromRecord(rec){
   const p={buf,rbuf:reverseOf(buf),cat:m.cat||'TONE',name:m.name||undefined,len,start:m.start||0,slip:m.slip||0,srcId:null,srcName:m.srcName,srcKey:m.srcKey||null,frames,fps:frames.length/len,thumb:frames[0].toDataURL('image/jpeg',0.6)};
   recCache.set(p,rec);return p;
 }
-function stateJSON(){return {bpm:S.bpm,swing:S.swing,format:S.format,trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,tv:S.tv,duckBy:S.duckBy,duckCfg:S.duckCfg,mst:S.mst,bass:S.bass,bassPat:S.bassPat,patterns:S.patterns,patLen:S.patLen,trkLen:S.trkLen,skip:S.skip,chain:S.chain,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze};}
+function stateJSON(){return {bpm:S.bpm,swing:S.swing,format:S.format,trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,tv:S.tv,duckBy:S.duckBy,duckCfg:S.duckCfg,mst:S.mst,bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patterns:S.patterns,patLen:S.patLen,trkLen:S.trkLen,skip:S.skip,chain:S.chain,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze};}
 function applyState(st){
-  const keys=['bpm','swing','format','trackFx','trackFxOn','trackFxAmt','tv','duckBy','duckCfg','mst','bass','bassPat','patterns','patLen','trkLen','skip','chain','padChoke','padSemi','padVol','padRev','padFi','padFo','padDecay','padMode','padLoop','padFreeze'];
+  const keys=['bpm','swing','format','trackFx','trackFxOn','trackFxAmt','tv','duckBy','duckCfg','mst','bass','bassPat','bassLen','patterns','patLen','trkLen','skip','chain','padChoke','padSemi','padVol','padRev','padFi','padFo','padDecay','padMode','padLoop','padFreeze'];
   keys.forEach(k=>{if(st[k]!=null)S[k]=st[k];});
   fixPadArrays();loopMigrate();
   S.patterns.forEach(P=>P.forEach(t=>{while(t.length<MAXST)t.push(null);}));
@@ -2986,7 +2995,7 @@ async function loadSampleList(list){
 /* INIT: clear patterns, pads, or everything (undo brings back pads and patterns) */
 function clearPatterns(quiet){
   if(playing)stop();if(!quiet)pushUndo();
-  Object.assign(S,{patterns:mkPats(),patLen:Array(16).fill(1),trkLen:null,skip:Array.from({length:16},()=>[]),chain:[],bassPat:null});fixTrkLen();fixBass();
+  Object.assign(S,{patterns:mkPats(),patLen:Array(16).fill(1),trkLen:null,skip:Array.from({length:16},()=>[]),chain:[],bassPat:null,bassLen:null});fixTrkLen();fixBass();
   curPat=editPat=0;viewPage=0;queued=null;selStep=-1;lastHit=[null,null,null,null];chainOn=false;
   save();renderAll();if(!quiet)toast('Patterns cleared. Undo brings them back.',2400);
 }
