@@ -392,7 +392,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="row vopt" id="vfxRow"><button data-v="zoom">ZOOM</button><button data-v="shake">SHK</button><button data-v="vhs">VHS</button><button data-v="duo">DUO</button></div>
   <div class="tvLab">TRACK VIDEO</div>
   <div class="tfx" id="tvRow"></div>
-  <div class="row vopt hidden" id="tagRow"><input id="tagText" class="txt" maxlength="24" aria-label="Producer tag text"><button id="tagPos" style="flex:0 0 56px">↘</button></div>
+  <div class="row vopt hidden" id="tagRow"><input id="tagText" class="txt" maxlength="24" aria-label="Producer tag text"><button id="tagPos" style="flex:0 0 64px">RIGHT</button></div>
   </section>
 
 
@@ -559,7 +559,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.3.7</div>
+    <div class="ver">VBM-16 · VERSION 0.3.8</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -674,7 +674,7 @@ let playing=false,step=0,nextTime=0,timer=null,recArm=false,exporting=false;
 const fx={},latched={},lastTap={};FXL.forEach(([k])=>{fx[k]=false;latched[k]=false;lastTap[k]=0;});
 let vq=[[],[],[],[]],voices=[[],[],[],[]],lastHit=[null,null,null,null],uiQ=[],sched=[];
 /* picture options (per device): fit or fill, MIX layout, picture FX, producer tag, waveform */
-const VO={fit:UI.fit||'fill',layout:UI.layout||'stack',fx:Object.assign({zoom:false,shake:false,vhs:false,duo:false},UI.vfx||{}),tag:!!UI.tag,tagText:UI.tagText||'BEATSMITH',tagPos:UI.tagPos||3,wave:!!UI.wave};
+const VO={fit:UI.fit||'fill',layout:UI.layout||'stack',fx:Object.assign({zoom:false,shake:false,vhs:false,duo:false},UI.vfx||{}),tag:!!UI.tag,tagText:UI.tagText||'BEATSMITH',tagPos:(UI.tagPos==null?3:UI.tagPos)%2,wave:!!UI.wave};
 function saveVO(){UI.fit=VO.fit;UI.layout=VO.layout;UI.vfx=VO.fx;UI.tag=VO.tag;UI.tagText=VO.tagText;UI.tagPos=VO.tagPos;UI.wave=VO.wave;saveUI();}
 /* video view: 'mix' gives every sounding pad screen space, 1 shows the latest hit, 4 gives each track a quarter */
 let view=[1,4,'mix','focus'].includes(UI.view)?UI.view:'mix';
@@ -1364,7 +1364,8 @@ function waveOverlay(v,W,H,now,g2){
 function tagOverlay(W,H,g2){
   const t=(VO.tagText||'').trim();if(!t)return;const fs=Math.round(Math.min(W,H)*0.055),m=Math.min(W,H)*0.04;
   g2.save();g2.font='800 '+fs+'px ui-monospace,SFMono-Regular,Menlo,monospace';g2.textBaseline='alphabetic';
-  const tw=g2.measureText(t).width,pos=VO.tagPos,x=(pos===1||pos===3)?W-m-tw:m,y=(pos>=2)?H-m:m+fs;
+  /* sits just above the WAVE bars, left or right, so tag, wave and the bass string never overlap */
+  const tw=g2.measureText(t).width,x=VO.tagPos===1?W-m-tw:m,y=H*0.8-fs*0.62;
   g2.fillStyle='rgba(49,48,67,.55)';g2.fillRect(x-fs*0.35,y-fs*1.05,tw+fs*0.7,fs*1.45);
   g2.fillStyle='rgba(255,255,255,.92)';g2.fillText(t,x,y);g2.restore();
 }
@@ -1626,7 +1627,7 @@ requestAnimationFrame(loop);
 
 /* ---------- video options ---------- */
 const LAYOUTS=[['stack','STACK'],['grid','GRID'],['pip','PIP'],['collage','COLLAGE'],['diag','DIAGONAL']];
-const TAGPOS=['↖','↗','↙','↘'];
+const TAGPOS=['LEFT','RIGHT'];
 function renderVO(){
   $('vShape').textContent=S.format==='auto'?'1ST VID':S.format;
   {const f=S.tv.map(t=>t.fit);$('vFit').textContent=f.every(x=>x===f[0])?(f[0]==='fit'?'FIT':f[0]==='blur'?'BLUR':'FILL'):'MIXED';}
@@ -1646,7 +1647,7 @@ $('vWave').onclick=()=>{VO.wave=!VO.wave;saveVO();renderVO();};
 $('vTag').onclick=()=>{VO.tag=!VO.tag;saveVO();renderVO();};
 $('tagText').addEventListener('input',e=>{VO.tagText=e.target.value;saveVO();});
 $('tagText').addEventListener('pointerdown',e=>e.stopPropagation());
-$('tagPos').onclick=()=>{VO.tagPos=(VO.tagPos+1)%4;saveVO();renderVO();};
+$('tagPos').onclick=()=>{VO.tagPos=(VO.tagPos+1)%2;saveVO();renderVO();};
 document.querySelectorAll('#vfxRow button').forEach(b=>b.onclick=()=>{VO.fx[b.dataset.v]=!VO.fx[b.dataset.v];saveVO();renderVO();});
 /* drag the grip to resize the video window, double tap it for presets */
 (()=>{
