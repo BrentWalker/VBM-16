@@ -548,7 +548,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.3.4</div>
+    <div class="ver">VBM-16 · VERSION 0.3.5</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1585,15 +1585,16 @@ function loop(){
   if(shook)g2.restore();
   g2.globalAlpha=1;post(W,H);
   if(VO.fx.vhs)vhs(W,H);
-  if(S.bass.on)bassWave(W,H);
+  if(S.bass.on)bassLevel();
   /* WAVE and TAG sit on the screen, not the video: an overlay the size of the player (not zoomed). Exports draw them into the clip. */
   const oc=$('ovc');
-  if(exporting){if(oc.width)oc.width=0;if(VO.wave)waveOverlay(shown,W,H,now,g2);if(VO.tag)tagOverlay(W,H,g2);}
+  const bsOn=S.bass.on&&str.vis>0.01;
+  if(exporting){if(oc.width)oc.width=0;if(VO.wave)waveOverlay(shown,W,H,now,g2);if(bsOn)bassStringOverlay(W,H,g2);if(VO.tag)tagOverlay(W,H,g2);}
   else{
     const st=$('stage'),dpr=Math.min(2,window.devicePixelRatio||1),ow=Math.round(st.clientWidth*dpr),oh=Math.round(st.clientHeight*dpr);
-    if(!VO.wave&&!VO.tag){if(oc.width)oc.width=0;}
+    if(!VO.wave&&!VO.tag&&!bsOn){if(oc.width)oc.width=0;}
     else{if(oc.width!==ow||oc.height!==oh){oc.width=ow;oc.height=oh;}const og=oc.getContext('2d');og.clearRect(0,0,ow,oh);
-      if(VO.wave)waveOverlay(shown,ow,oh,now,og);if(VO.tag)tagOverlay(ow,oh,og);}
+      if(VO.wave)waveOverlay(shown,ow,oh,now,og);if(bsOn)bassStringOverlay(ow,oh,og);if(VO.tag)tagOverlay(ow,oh,og);}
   }
   if(view===4){
     g2.fillStyle=COL.ink;g2.fillRect(W/2-1,0,2,H);g2.fillRect(0,H/2-1,W,2);
@@ -1736,15 +1737,16 @@ function bassNote(n,t,dur){
 function bassEnd(v,t,tau){if(!v||v.done)return;v.done=true;if(t>=v.end)return;
   try{v.out.gain.cancelScheduledValues(t);v.out.gain.setTargetAtTime(0,t,tau||0.02);}catch(e){}
   v.src.forEach(o=>{try{o.stop(t+(tau||0.02)*6+0.02);}catch(e){}});v.end=t;}
-/* the bass on the video: the real wave of track E, a white line across the middle that swings with each note */
-function bassWave(W,H){
-  if(!bassAn)return;bassAn.getFloatTimeDomainData(bassBuf);let pk=0;for(let i=0;i<bassBuf.length;i++){const a=Math.abs(bassBuf[i]);if(a>pk)pk=a;}
-  bassLv=Math.max(pk,bassLv*0.9);if(bassLv<0.012)return;
-  let z=0;for(let i=1;i<512;i++)if(bassBuf[i-1]<0&&bassBuf[i]>=0){z=i;break;}
-  const n=bassBuf.length-z,amp=H*0.14*Math.min(1,bassLv*2.2)/Math.max(pk,0.05),y0=H*0.5;
-  g2.save();g2.globalAlpha=Math.min(0.9,0.25+bassLv*1.6);g2.lineJoin='round';g2.lineCap='round';
-  g2.shadowColor=COL.air;g2.shadowBlur=W*0.02;g2.strokeStyle=COL.white;g2.lineWidth=Math.max(2,W*0.006);
-  g2.beginPath();for(let i=0;i<n;i+=4){const x=i/(n-1)*W,y=y0-bassBuf[z+i]*amp;i?g2.lineTo(x,y):g2.moveTo(x,y);}g2.stroke();g2.restore();
+/* how loud track E is right now (drives the string) */
+function bassLevel(){if(!bassAn)return;bassAn.getFloatTimeDomainData(bassBuf);let pk=0;for(let i=0;i<bassBuf.length;i++){const a=Math.abs(bassBuf[i]);if(a>pk)pk=a;}bassLv=Math.max(pk,bassLv*0.9);}
+const bassHasNotes=()=>S.bassPat.some(r=>r.some(Boolean));
+/* the bass on the video: the same string, just under the WAVE bars, ringing with the bass. Shows while the title string shows. */
+function bassStringOverlay(W,H,g){
+  const al=S.bass.on?str.vis:0;if(al<=0.01)return;
+  const y=H*0.968,x0=W*0.06,x1=W*0.94,L=x1-x0,A=str.a*H*0.024,lw=Math.max(1.5,W*0.004);
+  g.save();g.globalAlpha=al*0.9;g.strokeStyle=COL.white;g.lineWidth=lw;g.lineCap='round';g.shadowColor='rgba(49,48,67,.6)';g.shadowBlur=lw*2;g.beginPath();
+  for(let i=0;i<=80;i++){const u=i/80,x=x0+u*L,yy=y+A*(Math.sin(Math.PI*u)*Math.cos(str.ph)+0.25*Math.sin(2*Math.PI*u)*Math.cos(str.ph*2.03));i?g.lineTo(x,yy):g.moveTo(x,yy);}
+  g.stroke();g.shadowBlur=0;g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,y,lw*1.6,0,7);g.fill();});g.restore();
 }
 /* the string: hidden most of the time. It fades in while the bass plays (and a little after), and every so often
    it fades in by itself, plucks once, rings out and fades away, like the ducks */
@@ -1756,7 +1758,7 @@ function strDraw(){
   if(now>str.next){str.next=now+15000+Math.random()*30000;if(!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches){str.pluck=now+700;str.show=now+4200;}}
   if(str.pluck&&now>=str.pluck){str.pluck=0;str.a=0.75;str.rate=9;}
   /* fade toward shown or hidden */
-  const want=now<str.show?1:0;str.vis+=(want-str.vis)*Math.min(1,dt*(want?3:1.6));if(Math.abs(want-str.vis)<0.003)str.vis=want;
+  const want=now<str.show||(S.bass.on&&bassHasNotes())?1:0;str.vis+=(want-str.vis)*Math.min(1,dt*(want?3:1.6));if(Math.abs(want-str.vis)<0.003)str.vis=want;
   str.a*=Math.pow(0.12,dt);str.ph+=dt*2*Math.PI*str.rate;if(str.a<0.004)str.a=0;
   const still=!str.a&&(str.vis===0||str.vis===1);if(still&&str.drawn===str.vis)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=Math.round(c.clientWidth*dpr),H=Math.round(c.clientHeight*dpr);if(!W||!H)return;
