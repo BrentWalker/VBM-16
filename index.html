@@ -559,7 +559,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.4</div>
+    <div class="ver">VBM-16 · VERSION 0.4.5</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -685,7 +685,7 @@ let view=[1,4,'mix','focus'].includes(UI.view)?UI.view:'mix';
 let sources=[],curSrc=-1,srcSeq=0,edBusy=false;
 
 /* ---------- audio ---------- */
-let ctx,bus,lpf,hpf,dly,dlySend,fb,master,recDest,trackG=[],TN=[],verb,bassAn=null,bassV=null,bassRec=null;
+let ctx,bus,lpf,hpf,dly,dlySend,fb,master,recDest,trackG=[],TN=[],verb,bassAn=null,bassV=null,bassRec=null,bassAll=[];
 const stepDur=()=>60/S.bpm/4;
 const playStep=()=>stepDur()*(fx.HALF?4/3:1);/* 1/2 button: tempo drops 25% while held */
 function initAudio(){
@@ -748,11 +748,11 @@ function stopAll(){
 }
 function resetAudio(){
   try{ctx&&ctx.close();}catch(e){}
-  ctx=null;trackG=[];TN=[];voices=[[],[],[],[]];vq=[[],[],[],[]];bassV=null;bassAn=null;
+  ctx=null;trackG=[];TN=[];voices=[[],[],[],[]];vq=[[],[],[],[]];bassV=null;bassAn=null;bassAll=[];clicks=[];
   initAudio();FXL.forEach(([k])=>{if(fx[k])setFx(k,true);});
 }
 function audioReady(){if(!ctx){initAudio();return;}if(ctx.state==='interrupted'||ctx.state==='closed')resetAudio();else wakeAudio();}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeAudio();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wakeAudio();else if(playing&&ctx)tick();/* book ahead right away */});
 window.addEventListener('focus',wakeAudio);window.addEventListener('pageshow',wakeAudio);
 
 const tfxOn=(tr,k)=>S.trackFxOn[tr]&&S.trackFx[tr].includes(k);
@@ -835,8 +835,9 @@ const ICON_EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stro
 function click(t,accent){
   const o=ctx.createOscillator(),g=ctx.createGain();o.type='sine';o.frequency.value=accent?1760:1100;
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(accent?0.45:0.28,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
-  o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.06);
+  o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+0.06);clicks.push({o,t});if(clicks.length>64)clicks.splice(0,clicks.length-64);
 }
+let clicks=[];
 /* ---------- sequencer ---------- */
 function start(at){
   initAudio();if(!hasPads())return;
@@ -852,14 +853,20 @@ function start(at){
   clearInterval(timer);timer=setInterval(tick,25);tick();renderTransport();
 }
 function stop(){
-  if(ctx&&bassV)bassEnd(bassV,ctx.currentTime,0.02);
-  if(ctx)voices.forEach(vs=>vs.forEach(v=>{if(v.vis&&v.vis.loop)release(v,ctx.currentTime);}));
+  /* anything booked ahead that has not started yet is cancelled; hits already sounding ring out as before */
+  if(ctx){const now=ctx.currentTime;bassAll.forEach(v=>bassEnd(v,now,0.02));bassAll=[];
+    voices.forEach(vs=>vs.forEach(v=>{if((v.vis&&v.vis.loop)||v.start>now+0.002)release(v,now,0.004);}));
+    clicks.forEach(c=>{if(c.t>now)try{c.o.stop(now);}catch(e){}});clicks=[];}
   playing=false;clearInterval(timer);uiQ=[];setPlayhead(-1);playPage=-1;metRest();
   if(queued!==null){curPat=queued;queued=null;}
   editPat=curPat;renderTransport();renderPats();renderSteps();
 }
+/* screen on: book about a fifth of a second ahead so taps and changes are instant.
+   Screen off: the phone slows timers to about once a second, so book 2.5 seconds ahead and the beat never runs dry */
+const AHEAD_HIDDEN=2.5;
 function tick(){
-  while(nextTime<ctx.currentTime+0.12+playStep()*0.5){
+  const ahead=document.hidden?AHEAD_HIDDEN:0.12+playStep()*0.5;
+  while(nextTime<ctx.currentTime+ahead){
     const t=nextTime+(step%2?S.swing*playStep()*0.5:0);
     scheduleStep(step,t);
     nextTime+=playStep();step=nextLive(curPat,step+1);
@@ -1777,7 +1784,8 @@ function bassNote(n,t,dur){
   if(snd==='808')g.setTargetAtTime(vol*0.55,t+A,Math.max(0.25,dur*0.8));
   g.setTargetAtTime(0,t+dur,Rl/3);
   out.connect(trackG[4]);src.forEach(o=>{o.start(t);o.stop(t+dur+Rl*3+0.05);});
-  const v={src,out,start:t,end:t+dur,f,snd,n,done:false};bassV=v;return v;
+  const v={src,out,start:t,end:t+dur,f,snd,n,done:false};bassV=v;
+  bassAll=bassAll.filter(x=>!x.done&&x.end>ctx.currentTime);bassAll.push(v);return v;
 }
 function bassEnd(v,t,tau){if(!v||v.done)return;v.done=true;if(t>=v.end)return;
   try{v.out.gain.cancelScheduledValues(t);v.out.gain.setTargetAtTime(0,t,tau||0.02);}catch(e){}
