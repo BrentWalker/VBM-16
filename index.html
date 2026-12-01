@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,8 +22,8 @@ header{display:flex;align-items:center;gap:6px;padding:2px 0 10px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--ink);color:var(--w);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 /* no text selection, magnifier or long-press callout anywhere (text fields still work) */
-*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-input[type=text],input:not([type]),textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}
+input[type=text],input:not([type]),textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 /* while a popup is open the page behind it cannot move */
 html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .modal{touch-action:none}.modal .mbox{touch-action:pan-y}
@@ -236,6 +236,8 @@ body.wide #vidBlock{position:sticky;top:0;margin-top:0;padding-top:0}
 #pChoke button{flex:1;padding:8px 0;font-size:11px}
 .sub{font-size:10px;opacity:.6;margin-top:4px}
 .ctl input[type=range]{flex:1;accent-color:var(--air)}
+/* every slider: a taller grab area, sideways drags belong to the slider, up and down still scroll */
+input[type=range]{height:34px;margin:0;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .ctl output{width:38px;text-align:right}
 .txt{font:inherit;font-size:13px;background:#313043;color:var(--w);border:1px solid var(--purple);border-radius:10px;padding:9px 10px;width:100%;-webkit-user-select:text;user-select:text}
 button.hl{background:var(--water);color:var(--ink);font-weight:700}
@@ -559,7 +561,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.5</div>
+    <div class="ver">VBM-16 · VERSION 0.4.6</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2634,6 +2636,27 @@ try{new ResizeObserver(()=>{document.documentElement.style.setProperty('--vbH',$
 /* a touch that starts on the locked top (title bar, transport, video), on the waveform, or in a popup never scrolls the page behind it.
    Popups that are taller than the screen still scroll inside themselves. */
 let tmScroll=null;
+/* no magnifier: nothing outside a text box can start a selection or a long-press menu */
+const isText=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|search|email|url|number|)$/.test(el.type||'')));
+document.addEventListener('selectstart',e=>{if(!isText(e.target))e.preventDefault();},true);
+document.addEventListener('contextmenu',e=>{if(!isText(e.target))e.preventDefault();},true);
+/* sliders: grab anywhere on the track, not only the knob. A sideways move drags it from where your finger is,
+   a tap jumps it there, an up or down move scrolls the page and leaves the slider alone */
+document.addEventListener('pointerdown',e=>{const r=e.target;if(!(r instanceof HTMLInputElement)||r.type!=='range'||r.disabled||e.pointerType==='mouse')return;
+  e.preventDefault();/* the slider waits to see which way the finger goes before it moves */
+  const st={id:e.pointerId,x:e.clientX,y:e.clientY,drag:false,v0:r.value};
+  const setFrom=x=>{const b=r.getBoundingClientRect(),min=r.min===''?0:+r.min,max=r.max===''?100:+r.max,step=r.step==='any'?0:(+r.step||1);
+    let v=min+(max-min)*Math.min(1,Math.max(0,(x-b.left-10)/Math.max(1,b.width-20)));if(step)v=Math.round((v-min)/step)*step+min;v=+v.toFixed(6);
+    if(String(v)!==r.value){r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}));}};
+  const end=()=>{removeEventListener('pointermove',mv,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',scroll,true);};
+  /* the page scrolled instead: put the slider back exactly where it was (some phones jump it on touch) */
+  const scroll=()=>{end();const back=()=>{if(r.value!==st.v0){r.value=st.v0;r.dispatchEvent(new Event('input',{bubbles:true}));}};back();setTimeout(back,0);setTimeout(back,120);};
+  const mv=ev=>{if(ev.pointerId!==st.id)return;const dx=ev.clientX-st.x,dy=ev.clientY-st.y;
+    if(!st.drag){if(Math.abs(dx)>5&&Math.abs(dx)>=Math.abs(dy)){st.drag=true;try{r.setPointerCapture(st.id);}catch(_){}}else if(Math.abs(dy)>8){scroll();return;}else return;}
+    ev.preventDefault();setFrom(ev.clientX);};
+  const up=ev=>{if(ev.pointerId!==st.id)return;if(!st.drag)setFrom(ev.clientX);r.dispatchEvent(new Event('change',{bubbles:true}));end();};
+  addEventListener('pointermove',mv,{capture:true,passive:false});addEventListener('pointerup',up,true);addEventListener('pointercancel',scroll,true);
+},true);
 {const pops=[...document.querySelectorAll('.modal')],lock=()=>document.documentElement.classList.toggle('lock',pops.some(m=>!m.classList.contains('hidden')));
   const mo=new MutationObserver(lock);pops.forEach(m=>mo.observe(m,{attributes:true,attributeFilter:['class']}));lock();}
 document.addEventListener('touchstart',e=>{const t=e.target;tmScroll=null;if(t.closest&&t.closest('input,select,textarea'))return;/* sliders and fields keep their own touch */
