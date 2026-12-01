@@ -559,7 +559,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.4.0</div>
+    <div class="ver">VBM-16 · VERSION 0.4.1</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -649,7 +649,7 @@ const MST_DEF={lo:0,mi:0,hi:0,lof:150,mif:2500,hif:8000,drive:25,glue:35};
 const fixMst=()=>{S.mst=Object.assign({},MST_DEF,S.mst||{});};fixMst();
 /* secret bass track (E): sound, octave, key and scale, scale lock, level, mute; one note row per pattern, {n: midi note, l: steps held} */
 const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0};/* tune: cents, to match samples that are a little sharp or flat */
-const fixBass=()=>{S.bass=Object.assign({},BASS_DEF,S.bass||{});
+const fixBass=()=>{S.bass=Object.assign({},BASS_DEF,S.bass||{});if(!['sub','808','rez','finger'].includes(S.bass.snd))S.bass.snd='rez';
   if(!Array.isArray(S.bassPat)||S.bassPat.length!==16)S.bassPat=Array.from({length:16},()=>[]);S.bassPat=S.bassPat.map(r=>Array.isArray(r)?r:[]);};fixBass();
 const duckRel=c=>c.sync?stepDur()*(16/c.sync)*1000:c.rel;
 /* skipped steps: grayed out per pattern, the playhead jumps over them so the bar gets shorter */
@@ -1728,12 +1728,20 @@ const stepEls=[],padEls=[],fxEls={},patEls=[],trkEls=[];
 /* ---------- secret BASS track (E) ---------- */
 const SCALES={minor:[0,2,3,5,7,8,10],major:[0,2,4,5,7,9,11],dorian:[0,2,3,5,7,9,10],pent:[0,3,5,7,10],blues:[0,3,5,6,7,10],chrom:[0,1,2,3,4,5,6,7,8,9,10,11]};
 const SCALE_L=[['minor','MINOR'],['major','MAJOR'],['dorian','DORIAN'],['pent','MIN PENTA'],['blues','BLUES'],['chrom','ALL NOTES']];
-const BSND=[['sub','SUB'],['808','808'],['reese','REESE']];
+const BSND=[['sub','SUB'],['808','808'],['rez','REZ'],['finger','FINGER']];
 const inScale=n=>SCALES[S.bass.scale].includes((((n-S.bass.root)%12)+12)%12);
 function quantNote(n){if(!S.bass.quant||inScale(n))return n;for(let d=1;d<7;d++){if(inScale(n-d))return n-d;if(inScale(n+d))return n+d;}return n;}
 const bassLow=()=>12*(S.bass.oct+1);/* C of the chosen octave */
+/* plucked string tones are worked out once per note and kept */
+const fingerCache=new Map();
+function fingerBuf(f){const sr=ctx.sampleRate,key=sr+':'+Math.round(f*100);if(fingerCache.has(key))return fingerCache.get(key);
+  const len=Math.floor(sr*3),b=ctx.createBuffer(1,len,sr),d=b.getChannelData(0),N=Math.max(2,Math.round(sr/f)),ring=new Float32Array(N);
+  let lp=0;for(let i=0;i<N;i++){lp+=0.22*((Math.random()*2-1)-lp);ring[i]=lp;}/* a soft finger, not a pick: the noise burst starts dark */
+  const r=Math.pow(0.001,1/(2.8*f));let k=0,pk=0;
+  for(let i=0;i<len;i++){const nx=k+1===N?0:k+1,v=ring[k];d[i]=v;ring[k]=r*0.5*(v+ring[nx]);k=nx;const a=Math.abs(v);if(a>pk)pk=a;}
+  if(pk>0)for(let i=0;i<len;i++)d[i]*=0.9/pk;fingerCache.set(key,b);return b;}
 let bassLastN=null,bassPage=0,bassPH=-1,bassLv=0,bassPk=0,bassZ=0;const bassBuf=new Float32Array(2048);
-const bassSat=(()=>{const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/1023*2-1;c[i]=Math.tanh(1.8*x)/Math.tanh(1.8);}return c;})();
+const bassSat=(()=>{const c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/2047*2-1;c[i]=Math.tanh(3.6*x)/Math.tanh(3.6);}return c;})();/* the 808's grit: hard enough to be heard on a phone speaker */
 /* one bass voice at a time: a new note cuts the last one; the 808 glides from a note that is still sounding */
 function bassNote(n,t,dur){
   if(!ctx||!trackG[4])return null;
@@ -1741,15 +1749,26 @@ function bassNote(n,t,dur){
   const prev=bassV&&!bassV.done&&bassV.end>t?bassV:null;if(bassV)bassEnd(bassV,t,0.006);
   const osc=(type,fq)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(fq,t);src.push(o);return o;};
   let A=0.005,Rl=0.06;
-  if(snd==='sub'){const o=osc('sine',f),h=osc('triangle',f*2),hg=ctx.createGain();hg.gain.value=0.07;o.connect(out);h.connect(hg);hg.connect(out);}
-  else if(snd==='808'){const o=osc('sine',f),ws=ctx.createWaveShaper();ws.curve=bassSat;
+  /* each sound keeps its character in the range a phone speaker can play (above about 150 Hz), not only in the deep low end */
+  if(snd==='sub'){/* SUB: round and clean, a sine with soft 2nd and 3rd harmonics */
+    const o=osc('sine',f),h2=osc('sine',f*2),h3=osc('sine',f*3),g2=ctx.createGain(),g3=ctx.createGain();g2.gain.value=0.22;g3.gain.value=0.07;
+    o.connect(out);h2.connect(g2);g2.connect(out);h3.connect(g3);g3.connect(out);}
+  else if(snd==='808'){/* 808: a click, a big pitch drop into a saturated sine, glides when notes overlap */
+    const o=osc('sine',f),pre=ctx.createGain(),ws=ctx.createWaveShaper(),ck=osc('triangle',1400),cg=ctx.createGain();ws.curve=bassSat;ws.oversample='2x';pre.gain.value=1.6;
     if(prev&&prev.snd==='808'){o.frequency.setValueAtTime(prev.f,t);o.frequency.exponentialRampToValueAtTime(f,t+0.07);}
-    else{o.frequency.setValueAtTime(f*2.4,t);o.frequency.exponentialRampToValueAtTime(f,t+0.045);}
-    o.connect(ws);ws.connect(out);A=0.002;Rl=0.09;}
-  else{const a=osc('sawtooth',f),b=osc('sawtooth',f),sub=osc('sine',f),lfo=osc('sine',0.35),lg=ctx.createGain(),lp=ctx.createBiquadFilter(),ga=ctx.createGain(),sg=ctx.createGain();
-    a.detune.value=-13;b.detune.value=13;lg.gain.value=7;lfo.connect(lg);lg.connect(a.detune);
-    lp.type='lowpass';lp.Q.value=2.5;lp.frequency.setValueAtTime(Math.min(9000,f*16),t);lp.frequency.setTargetAtTime(Math.min(4000,f*6),t,0.12);
-    ga.gain.value=0.3;sg.gain.value=0.45;a.connect(ga);b.connect(ga);ga.connect(lp);lp.connect(out);sub.connect(sg);sg.connect(out);A=0.008;}
+    else{o.frequency.setValueAtTime(f*3.2,t);o.frequency.exponentialRampToValueAtTime(f,t+0.06);
+      cg.gain.setValueAtTime(0.35,t);cg.gain.exponentialRampToValueAtTime(0.0001,t+0.012);}
+    if(prev&&prev.snd==='808')cg.gain.value=0;
+    o.connect(pre);pre.connect(ws);ws.connect(out);ck.connect(cg);cg.connect(out);A=0.002;Rl=0.09;}
+  else if(snd==='rez'){/* REZ: a saw through a squelchy resonant filter that snaps open on every note and closes fast */
+    const a=osc('sawtooth',f),sub=osc('sine',f),lp=ctx.createBiquadFilter(),ga=ctx.createGain(),sg=ctx.createGain();
+    lp.type='lowpass';lp.Q.value=11;const top=Math.min(7000,Math.max(1500,f*36)),low=Math.max(140,f*2.5);
+    lp.frequency.setValueAtTime(top,t);lp.frequency.setTargetAtTime(low,t,0.07);
+    ga.gain.value=0.28;sg.gain.value=0.4;a.connect(ga);ga.connect(lp);lp.connect(out);sub.connect(sg);sg.connect(out);A=0.003;Rl=0.05;}
+  else{/* FINGER: a plucked string (Karplus Strong), warm and round like a fingered electric bass */
+    const bs=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),bg=ctx.createGain();bs.buffer=fingerBuf(f);src.push(bs);
+    lp.type='lowpass';lp.frequency.value=Math.min(2200,Math.max(450,f*9));lp.Q.value=0.7;bg.gain.value=2.8;
+    bs.connect(lp);lp.connect(bg);bg.connect(out);A=0.002;Rl=0.07;}
   const g=out.gain;g.setValueAtTime(0,t);g.linearRampToValueAtTime(vol,t+A);
   if(snd==='808')g.setTargetAtTime(vol*0.55,t+A,Math.max(0.25,dur*0.8));
   g.setTargetAtTime(0,t+dur,Rl/3);
@@ -1765,7 +1784,7 @@ function bassLevel(){if(!bassAn||!S.bass.on){bassLv*=0.9;bassPk=0;return;}bassAn
   /* start the picture on a rising zero crossing so the shape holds still instead of sliding */
   bassZ=0;for(let i=1;i<1024;i++)if(bassBuf[i-1]<0&&bassBuf[i]>=0){bassZ=i;break;}}
 /* the string's shape, pinned at both pegs. With bass sounding it is the real wave of track E (1024 samples, about 2 hundredths
-   of a second), so SUB bends smooth, REESE buzzes, drive and ducking show; quiet, it is the simulated pluck */
+   of a second), so SUB bends smooth, REZ squelches, FINGER rings like a string, drive and ducking show; quiet, it is the simulated pluck */
 function strPath(g,x0,x1,m,Amax){const L=x1-x0,real=bassPk>0.006;
   const A=real?Amax*Math.min(1,bassPk*2.4)/Math.max(bassPk,0.02):Amax*str.a;
   g.beginPath();
@@ -1871,7 +1890,7 @@ function buildBass(){
   $('bVol').oninput=e=>{pushUndo('bvol');S.bass.vol=+e.target.value;save();$('oBVol').textContent=S.bass.vol;};
   /* TUNE: up to half a semitone either way; a held note follows while you slide, double tap the number to reset */
   $('bTune').oninput=e=>{pushUndo('btune');S.bass.tune=+e.target.value;save();$('oBTune').textContent=tuneTxt();
-    if(ctx&&bassV&&!bassV.done){const f=440*Math.pow(2,(bassV.n-69+S.bass.tune/100)/12);bassV.src.forEach(o=>{if(o.frequency.value>20)o.frequency.setTargetAtTime(o.type==='triangle'?f*2:f,ctx.currentTime,0.02);});}};
+    if(ctx&&bassV&&!bassV.done){const f=440*Math.pow(2,(bassV.n-69+S.bass.tune/100)/12);bassV.src.forEach(o=>{if(o.frequency&&o.frequency.value>20)o.frequency.setTargetAtTime(o.type==='triangle'?f*2:f,ctx.currentTime,0.02);});}};
   {let lt=0;$('oBTune').addEventListener('pointerdown',()=>{const n=performance.now();if(n-lt<320){pushUndo();S.bass.tune=0;save();renderBass();}lt=n;});}
   holdToClear($('bClr'),700,()=>{pushUndo();S.bassPat[editPat]=[];save();renderBassLane();});
   /* steps: tap an empty step to put the last note there, tap a note to remove it, hold a note to change its note and length */
