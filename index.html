@@ -563,7 +563,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.3</div>
+    <div class="ver">VBM-16 · VERSION 0.5.4</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -3086,7 +3086,15 @@ function clearEverything(){
   pushUndo();clearPatterns(true);clearPads(true);
   sources.forEach(sc=>{try{if(sc.pv)sc.pv.pause();sc.video.pause();sc.video.remove();URL.revokeObjectURL(sc.url);}catch(e){}});
   sources=[];curSrc=-1;waitVids=[];trim=null;trimLoad(selPad);
-  S.trackFx=null;S.trackFxOn=null;S.trackFxAmt=null;fixTrackFx();for(let t=0;t<5;t++)applyTrackFx(t);renderTfx();
+  /* a fresh start: every track effect and duck off, MASTER FX at its defaults, the bass back to a hidden secret
+     with its own defaults, the ducker closed. Both secrets stay secret */
+  if(duckMode)duckEnd();
+  if(ctx){const now=ctx.currentTime;bassAll.forEach(v=>bassEnd(v,now,0.02));}
+  S.bass={...BASS_DEF};S.bassPat=null;S.bassLen=null;fixBass();bassPage=0;bassLastN=null;
+  S.trackFx=null;S.trackFxOn=null;S.trackFxAmt=null;fixTrackFx();S.duckBy=null;S.duckCfg=null;fixDuck();
+  for(let t=0;t<5;t++)applyTrackFx(t);renderTfx();
+  S.mst={...MST_DEF};applyMst();renderMst();
+  muted.fill(false);solo=null;renderTracks();renderBass();
   FXL.forEach(([k])=>{latched[k]=false;if(fx[k])setFx(k,false);});renderFx();save();
   $('sessName').value='My session';
   toast('Everything cleared. Undo brings back pads and patterns (videos need adding again).',3200);
