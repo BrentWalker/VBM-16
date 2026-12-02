@@ -568,7 +568,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.5</div>
+    <div class="ver">VBM-16 · VERSION 0.5.6</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -3112,6 +3112,8 @@ function clearEverything(){
   for(let t=0;t<5;t++)applyTrackFx(t);renderTfx();
   S.mst={...MST_DEF};applyMst();renderMst();
   muted.fill(false);solo=null;renderTracks();renderBass();
+  /* every panel folds for a clean start, except VIDEO, which holds the import screen */
+  document.querySelectorAll('section.panel[id]').forEach(sec=>{const m=sec.id!=='secVid';sec.classList.toggle('min',m);UI[sec.id]=m;});saveUI();
   FXL.forEach(([k])=>{latched[k]=false;if(fx[k])setFx(k,false);});renderFx();save();
   $('sessName').value='My session';
   toast('Everything cleared. Undo brings back pads and patterns (videos need adding again).',3200);
