@@ -568,7 +568,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.6</div>
+    <div class="ver">VBM-16 · VERSION 0.5.7</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1068,7 +1068,9 @@ const noteName=m=>NOTE[((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
   for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],vr=re[i+k+len/2]*cr-im[i+k+len/2]*ci,vi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}}
 /* Krumhansl key profiles against a chromagram of the whole clip */
-function readKey(m,sr){
+/* key reading in two steps: chromaOf() listens and counts the 12 notes, keyFromChroma() matches that to a key */
+function readKey(m,sr){const c=chromaOf(m,sr);return c?keyFromChroma(c):null;}
+function chromaOf(m,sr){
   const N=4096,hop=4096,maxF=Math.min(600,Math.floor((m.length-N)/hop));if(maxF<4)return null;
   const step=Math.max(1,Math.floor(((m.length-N)/hop)/maxF)),chroma=new Float64Array(12),win=new Float32Array(N);
   for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
@@ -1084,6 +1086,9 @@ function readKey(m,sr){
     /* keep only the stronger notes in each frame (peaks), then fold into pitch classes */
     for(let q=0;q<49;q++){const v=sal[q];if(v>0.35*mx&&v>=(sal[q-1]||0)&&v>=(sal[q+1]||0))chroma[(36+q)%12]+=v/mx;}
   }
+  return chroma;
+}
+function keyFromChroma(chroma){
   const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
   const corr=(a,b)=>{const ma=a.reduce((x,y)=>x+y)/12,mb=b.reduce((x,y)=>x+y)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2;}return n/Math.sqrt(da*db||1);};
   const res=[];for(let r=0;r<12;r++){const c=[...chroma.slice(r),...chroma.slice(0,r)];res.push({root:r,mode:'major',c:corr(c,MAJ)},{root:r,mode:'minor',c:corr(c,MIN)});}
@@ -1114,6 +1119,10 @@ function relinkPads(src){let n=0;
     if(xx>1e-6&&yy>1e-6&&xy/Math.sqrt(xx*yy)>0.9){p.srcId=src.id;n++;}});
   if(n){padsChanged();setTimeout(()=>estFlash('Linked '+n+' pad'+(n>1?'s':'')+' back to '+src.name+'.',3000),50);}
 }
+/* a pad's key: its video's key moved by the pad's pitch */
+function padKey(i){const p=pads[i],k=p&&p.srcKey;if(!k)return null;const [r,md]=k.split(' '),r0=NOTE.indexOf(r);if(r0<0)return null;
+  return {root:(((r0+Math.round(S.padSemi[i]||0))%12)+12)%12,minor:md==='minor'};}
+const padKeyName=i=>{const k=padKey(i);return k?NOTE[k.root]+(k.minor?'m':''):'';};
 function padNote(p){if(p.note===undefined){try{p.note=readNote(p.buf);}catch(e){p.note=null;}}return p.note;}
 function finishSource(src,audio){
   src.audio=audio;src.dur=Math.min(audio.duration,src.vdur||audio.duration);
@@ -1853,14 +1862,25 @@ function strDraw(){
 }
 /* key from a track: every pad that track plays, weighted by how often, read with the same key reader the videos use */
 function bassDetect(tr){
-  const cnt=new Map();S.patterns.forEach(P=>(P[tr]||[]).forEach(c=>cellEvs(c).forEach(e=>{if(pads[e.pad])cnt.set(e.pad,(cnt.get(e.pad)||0)+1);})));
-  if(!cnt.size)return null;const list=[...cnt].sort((a,b)=>b[1]-a[1]);const sr=pads[list[0][0]].buf.sampleRate;
-  const parts=[];let tot=0;for(const [pi,c] of list){const m=mono(pads[pi].buf);for(let k=0;k<Math.min(c,4)&&tot<sr*40;k++){parts.push(m);tot+=m.length;}}
-  const all=new Float32Array(tot);let o=0;parts.forEach(m=>{all.set(m.subarray(0,Math.min(m.length,tot-o)),o);o+=m.length;});
-  let k=null;try{k=readKey(all,sr);}catch(e){}
-  if(!k){const sk=pads[list[0][0]].srcKey;if(sk){const [r,md]=sk.split(' ');k={root:NOTE.indexOf(r),mode:md};}}
+  /* pads are grouped by how far they are pitched (pad pitch plus the step's own pitch); each group is read,
+     its notes moved by that pitch, and everything added up, so the key is the one you actually hear */
+  const groups=new Map();
+  S.patterns.forEach(P=>(P[tr]||[]).forEach(c=>cellEvs(c).forEach(e=>{if(!pads[e.pad])return;
+    const sh=Math.round((S.padSemi[e.pad]||0)+(e.semi||0));let g=groups.get(sh);if(!g)groups.set(sh,g=new Map());g.set(e.pad,(g.get(e.pad)||0)+1);})));
+  if(!groups.size)return null;
+  const tot=new Float64Array(12);let any=false,top=null,topN=0;
+  for(const [sh,g] of groups){const list=[...g].sort((a,b)=>b[1]-a[1]);const sr=pads[list[0][0]].buf.sampleRate;
+    if(list[0][1]>topN){topN=list[0][1];top={pi:list[0][0],sh};}
+    const parts=[];let n=0;for(const [pi,c] of list){const m=mono(pads[pi].buf);for(let k=0;k<Math.min(c,4)&&n<sr*40;k++){parts.push(m);n+=m.length;}}
+    const all=new Float32Array(n);let o=0;parts.forEach(m=>{all.set(m.subarray(0,Math.min(m.length,n-o)),o);o+=m.length;});
+    let ch=null;try{ch=chromaOf(all,sr);}catch(e){}if(!ch)continue;any=true;
+    for(let pc=0;pc<12;pc++)tot[(((pc+sh)%12)+12)%12]+=ch[pc];}
+  let k=null;if(any)try{k=keyFromChroma(tot);}catch(e){}
+  /* not enough to read: fall back to the video's key, moved by the main pad's pitch */
+  if(!k&&top){const sk=pads[top.pi].srcKey;if(sk){const [r,md]=sk.split(' ');const r0=NOTE.indexOf(r);if(r0>=0)k={root:(((r0+top.sh)%12)+12)%12,mode:md};}}
   return k&&k.root>=0?k:null;
 }
+
 const tuneTxt=()=>(S.bass.tune>0?'+':'')+S.bass.tune+' c';
 function bassKeyName(){return NOTE[S.bass.root]+' '+SCALE_L.find(x=>x[0]===S.bass.scale)[1];}
 function openBassKey(){
@@ -2102,7 +2122,7 @@ function chordSemis(semi){
   /* KEY: build the chord from the scale the scale reader found for this pad's video */
   const p=pads[selPad],kn=p?padNote(p):null,k=p&&p.srcKey;
   if(kn==null||!k)return CH_IV.maj.map(x=>semi+x);
-  const root=NOTE.indexOf(k.split(' ')[0]),sc=(k.indexOf('minor')>=0?MIN_SC:MAJ_SC).map(x=>(x+root)%12);
+  const pk=padKey(selPad),root=pk.root,sc=(pk.minor?MIN_SC:MAJ_SC).map(x=>(x+root)%12);
   const m=Math.round(kn+S.padSemi[selPad]+semi),pc=((m%12)+12)%12,deg=sc.indexOf(pc);
   if(deg<0)return CH_IV.maj.map(x=>semi+x);
   const up=d=>{let iv=((sc[(deg+d)%7]-pc)%12+12)%12;return iv;};
@@ -2726,7 +2746,7 @@ document.addEventListener('touchmove',e=>{if(!tmScroll)return;
 function renderPadPanel(){
   const p=pads[selPad];trimLoad(selPad);
   const pn=p?padNote(p):null;
-  $('padName').textContent=padLabel(selPad)+(p?' · '+(p.name||p.cat)+(pn!=null?' · '+noteName(pn+S.padSemi[selPad]):'')+(p.srcKey?' · KEY '+p.srcKey.replace(' major','').replace(' minor','m'):''):' · empty');
+  $('padName').textContent=padLabel(selPad)+(p?' · '+(p.name||p.cat)+(pn!=null?' · '+noteName(pn+S.padSemi[selPad]):'')+(p.srcKey?' · KEY '+padKeyName(selPad):''):' · empty');
   $('pPitch').value=S.padSemi[selPad];$('oPitch').textContent=S.padSemi[selPad];
   $('pVol').value=Math.round(S.padVol[selPad]*100);$('oVol').textContent=Math.round(S.padVol[selPad]*100);
   $('pRev').textContent='REVERSE '+(S.padRev[selPad]?'ON':'OFF');$('pRev').style.background=S.padRev[selPad]?COL.fire:'';
