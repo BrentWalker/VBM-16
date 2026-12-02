@@ -563,7 +563,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.1</div>
+    <div class="ver">VBM-16 · VERSION 0.5.2</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1980,18 +1980,22 @@ function buildMst(){
       mstSet(k,v0+(y0-e.clientY)/160*(eq?2*MEQ[k].r:100));});
     const up=()=>{clearTimeout(holdT);id=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
   renderMst();}
-/* M buttons: tap mutes or unmutes that track. Hold one to SOLO it (every other track muted); hold it again to put
+/* M buttons: tap mutes or unmutes that track. Hold one to SOLO it (every other track muted); tap (or hold) the S again to put
    every mute back the way it was. Holding another M while soloed moves the solo there */
 let solo=null;/* {t, prev: mutes before the solo} */
 const liveTracks=()=>S.bass.on?[0,1,2,3,4]:[0,1,2,3];
 function setMute(t,on){if(t===4)bassMute(on);else{muted[t]=on;renderTracks();}}
+function unsolo(){const p=solo.prev;solo=null;liveTracks().forEach(k=>setMute(k,!!p[k]));toast('SOLO OFF',900);renderTracks();}
 function muteBtn(m,t){let tm=null,held=false;
   m.onpointerdown=e=>{e.preventDefault();held=false;clearTimeout(tm);
     tm=setTimeout(()=>{held=true;try{navigator.vibrate&&navigator.vibrate(20);}catch(_){}
-      if(solo&&solo.t===t){const p=solo.prev;solo=null;liveTracks().forEach(k=>setMute(k,!!p[k]));toast('SOLO OFF',900);}
+      if(solo&&solo.t===t)unsolo();
       else{const prev=solo?solo.prev:muted.slice();solo={t,prev};liveTracks().forEach(k=>setMute(k,k!==t));toast('SOLO '+TL[t],900);}
       renderTracks();},450);};
-  m.onpointerup=()=>{clearTimeout(tm);if(held)return;solo=null;setMute(t,!muted[t]);};
+  m.onpointerup=()=>{clearTimeout(tm);if(held)return;
+    /* tapping the soloed S ends the solo and puts every mute back the way it was */
+    if(solo&&solo.t===t){unsolo();return;}
+    solo=null;setMute(t,!muted[t]);};
   m.onpointercancel=m.onpointerleave=()=>clearTimeout(tm);m.oncontextmenu=e=>e.preventDefault();}
 function buildUI(){
   for(let t=0;t<4;t++){
