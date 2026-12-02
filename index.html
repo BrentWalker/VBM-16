@@ -70,6 +70,11 @@ body.wide #panelsL,body.wide #colR>:last-child{margin-bottom:40px}
 .pad.erasing{outline:3px solid var(--fire);outline-offset:-3px;filter:saturate(.3) brightness(.7)}
 #bMet.on{background:var(--water)!important}
 #bView.focus{background:var(--purple)}
+/* RANDOM: the pupil rolls around the eye */
+#bView .roll{transform-box:fill-box;transform-origin:center;animation:eyeRoll 2.6s ease-in-out infinite}
+@keyframes eyeRoll{0%,100%{transform:translate(0,0)}14%{transform:translate(-4px,-1.6px)}28%{transform:translate(4px,-1.8px)}42%{transform:translate(4.5px,1.6px)}
+  56%{transform:translate(-3.5px,1.8px)}70%{transform:translate(-4.5px,0)}84%{transform:translate(1px,-2px)}}
+@media (prefers-reduced-motion:reduce){#bView .roll{animation:none}}
 #bView .vb{position:absolute;right:4px;bottom:3px;font-size:8px;font-weight:700;opacity:.8}
 #tracks .track{display:flex;flex:1;border-radius:10px;overflow:hidden}
 #tracks .tsel{flex:1;border-radius:0;font-weight:700;font-size:13px;border-bottom:3px solid transparent}
@@ -563,7 +568,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.4</div>
+    <div class="ver">VBM-16 · VERSION 0.5.5</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -685,7 +690,9 @@ let vq=[[],[],[],[]],voices=[[],[],[],[]],lastHit=[null,null,null,null],uiQ=[],s
 const VO={fit:UI.fit||'fill',layout:UI.layout||'stack',fx:Object.assign({zoom:false,shake:false,vhs:false,duo:false},UI.vfx||{}),tag:!!UI.tag,tagText:UI.tagText||'BEATSMITH',tagPos:UI.tagPos==null?3:UI.tagPos,wave:!!UI.wave};
 function saveVO(){UI.fit=VO.fit;UI.layout=VO.layout;UI.vfx=VO.fx;UI.tag=VO.tag;UI.tagText=VO.tagText;UI.tagPos=VO.tagPos;UI.wave=VO.wave;saveUI();}
 /* video view: 'mix' gives every sounding pad screen space, 1 shows the latest hit, 4 gives each track a quarter */
-let view=[1,4,'mix','focus'].includes(UI.view)?UI.view:'mix';
+let view=[1,4,'mix','focus','rand'].includes(UI.view)?UI.view:'mix';
+/* RANDOM view: on the beat it jumps to a random mode (MIX with a random layout, FOCUS on a random track that plays, LATEST, or 4-up) */
+const rv={v:'mix',lay:'stack',t:0,last:0};
 let sources=[],curSrc=-1,srcSeq=0,edBusy=false;
 
 /* ---------- audio ---------- */
@@ -833,6 +840,7 @@ function setFx(k,on){
 
 const ICON_PLAY='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 4.5l13 7.5-13 7.5z" fill="currentColor"/></svg>';
 const ICON_STOP='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
+const ICON_EYE_ROLL='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle class="roll" cx="12" cy="12" r="2.6" fill="currentColor"/></svg>';
 const ICON_EYE_FOCUS='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 3.8 12 3.8 22.5 12 22.5 12 18.5 20.2 12 20.2 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/></svg>';
 const ICON_EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 /* metronome: straight to the speakers, never into exports */
@@ -1324,7 +1332,7 @@ function drawVoice(v,x,y,w,h,now,clip){
 }
 /* MIX layouts for 2 to 4 sounding pads */
 function drawMix(show,W,H,now){
-  const n=show.length,L=VO.layout,gap=()=>{g2.fillStyle=COL.ink;};
+  const n=show.length,L=view==='rand'?rv.lay:VO.layout,gap=()=>{g2.fillStyle=COL.ink;};
   const border=(x,y,w,h)=>{g2.strokeStyle=COL.ink;g2.lineWidth=Math.max(3,W*0.006);g2.strokeRect(x,y,w,h);};
   if(L==='pip'){
     const byAge=[...show].sort((a,b)=>a.start-b.start),main=byAge[0],small=byAge.slice(1).reverse().slice(0,3);
@@ -1566,7 +1574,7 @@ function metRest(){const a=$('metArm');if(!a)return;a.style.transition='transfor
 function loop(){
   requestAnimationFrame(loop);meters();duckAnim();bassLevel();strDraw();padHead();idleVids();
   const now=ctx?ctx.currentTime:0;
-  while(uiQ.length&&uiQ[0].t<=now){const u=uiQ.shift();bassStep(u);
+  while(uiQ.length&&uiQ[0].t<=now){const u=uiQ.shift();bassStep(u);randBeat(u);
     let redraw=false;
     if(playing&&u.p!==editPat){editPat=u.p;viewPage=0;renderPats();redraw=true;}
     const ls=tIdx(u.p,selTrack,u.s),pg=Math.floor(ls/16);
@@ -1592,11 +1600,11 @@ function loop(){
   let latest=null;for(const a of act)if(a&&(!latest||a.start>latest.start))latest=a;
   let shook=false;
   if(VO.fx.shake&&latest){const d=now-latest.start;if(d>=0&&d<0.24){const m=W*0.035*(1-d/0.24);g2.save();g2.translate((Math.random()-0.5)*2*m,(Math.random()-0.5)*2*m);shook=true;}}
-  let shown=null;
-  if(view===4){
+  let shown=null;const V=view==='rand'?rv.v:view;/* RANDOM borrows a mode at a time */
+  if(V===4){
     const hw=W/2,hh=H/2;
     for(let t=0;t<4;t++){const x=(t%2)*hw,y=Math.floor(t/2)*hh;if(act[t])drawVoice(act[t],x,y,hw,hh,now);}
-  }else if(view==='mix'&&[0,1,2,3].some(t=>S.tv[t].pos!=='auto'&&act[t])){
+  }else if(V==='mix'&&[0,1,2,3].some(t=>S.tv[t].pos!=='auto'&&act[t])){
     /* placed tracks keep their own spot; the rest share the MIX layout underneath */
     const auto=sounding.filter(v=>S.tv[v.tr].pos==='auto').sort((a,b)=>b.start-a.start).slice(0,4).sort((a,b)=>a.tr-b.tr||a.start-b.start);
     if(auto.length>1)drawMix(auto,W,H,now);else if(auto.length===1)drawVoice(auto[0],0,0,W,H,now);
@@ -1609,19 +1617,19 @@ function loop(){
       else{const [rx,ry,rw,rh]=R[ps];drawVoice(act[t],rx,ry,rw,rh,now);}
     });
     shown=latest;
-  }else if(view==='mix'&&sounding.length>1){
+  }else if(V==='mix'&&sounding.length>1){
     const show=sounding.sort((a,b)=>b.start-a.start).slice(0,4).sort((a,b)=>a.tr-b.tr||a.start-b.start);
     drawMix(show,W,H,now);shown=latest;
-  }else if(view==='focus'){
+  }else if(V==='focus'){
     /* follows the selected track; falls back to the latest hit until that track plays */
-    const v=act[selTrack]||latest;shown=v;
+    const v=act[view==='rand'?rv.t:selTrack]||latest;shown=v;
     if(v)drawVoice(v,0,0,W,H,now);else if(pads[selPad])drawVoice({pad:selPad,start:-99,rate:1,rev:false},0,0,W,H,now);
   }else{
-    const one=view==='mix'&&sounding.length===1?sounding[0]:latest;shown=one;
+    const one=V==='mix'&&sounding.length===1?sounding[0]:latest;shown=one;
     if(one)drawVoice(one,0,0,W,H,now);
     else if(pads[selPad])drawVoice({pad:selPad,start:-99,rate:1,rev:false},0,0,W,H,now);
   }
-  if(view===4)shown=latest;
+  if(V===4)shown=latest;
   if(shook)g2.restore();
   g2.globalAlpha=1;post(W,H);
   if(VO.fx.vhs)vhs(W,H);
@@ -1873,6 +1881,15 @@ function bassDown(n){if(S.bass.quant&&!inScale(n))return null;audioReady();if(!c
 function bassUp(h){if(!h)return;if(ctx&&h.v&&bassV===h.v)bassEnd(h.v,ctx.currentTime,0.03);
   if(h.rec){const r=h.rec,b=nearestSched(),L=blen(r.p);let l=Math.round((b.t-r.g)/playStep());l=Math.max(1,Math.min(L,l));
     const c=S.bassPat[r.p][r.s];if(c&&c.n===h.n)c.l=l;if(bassRec===r)bassRec=null;save();renderBassLane();}}
+function randView(force){
+  const P=S.patterns[curPat]||[],playsT=[0,1,2,3].filter(t=>P[t]&&P[t].some(c=>cellEvs(c).length));
+  const r=Math.random(),opts=r<0.35?'mix':r<0.6?'focus':r<0.85?1:4;
+  if(!force&&opts===rv.v&&opts!=='mix'&&opts!=='focus')return randView(false);
+  rv.v=opts;rv.lay=LAYOUTS[Math.floor(Math.random()*LAYOUTS.length)][0];
+  rv.t=playsT.length?playsT[Math.floor(Math.random()*playsT.length)]:selTrack;rv.last=performance.now();}
+/* on each beat there is a chance to jump; it always jumps after two bars without one */
+function randBeat(u){if(view!=='rand'||u.s%4)return;const bar=4*(60/S.bpm);
+  if(Math.random()<0.35||performance.now()-rv.last>bar*2000)randView(false);}
 function bassStep(u){if(!S.bass.on)return;const L=blen(u.p);bassPH=u.p===editPat?u.s%L:-1;
   if(playing&&bassPH>=0){const pg=Math.floor(bassPH/16);if(pg!==bassPage){bassPage=pg;}}renderBassLane();}
 function renderBassLane(){
@@ -2447,7 +2464,7 @@ function renderChain(){
 function renderTransport(){
   $('bPlay').innerHTML=playing?ICON_STOP:ICON_PLAY;$('bPlay').classList.toggle('on',playing);$('bMet').classList.toggle('on',!!UI.metro);
   $('bRec').classList.toggle('on',recArm);$('bKeys').classList.toggle('on',keys);
-  $('bView').innerHTML=(view==='focus'?ICON_EYE_FOCUS:ICON_EYE)+'<span class="vb">'+(view==='mix'?'MIX':view==='focus'?TL[selTrack]:view)+'</span>';$('bView').classList.toggle('focus',view==='focus');$('bpmV').textContent=S.bpm;$('gBpm').value=S.bpm;$('oBpm').textContent=S.bpm;
+  $('bView').innerHTML=(view==='focus'?ICON_EYE_FOCUS:view==='rand'?ICON_EYE_ROLL:ICON_EYE)+'<span class="vb">'+(view==='mix'?'MIX':view==='focus'?TL[selTrack]:view==='rand'?'RND':view)+'</span>';$('bView').classList.toggle('focus',view==='focus');$('bpmV').textContent=S.bpm;$('gBpm').value=S.bpm;$('oBpm').textContent=S.bpm;
   $('gSw').value=Math.round(S.swing*100);$('oSw').textContent=Math.round(S.swing*100)+'%';$('eFmt').value=S.format;
 }
 /* ---------- pad looper: PAD EDIT shows the selected pad as a loop on its whole video, Loop Lock style.
@@ -2743,8 +2760,8 @@ function eraseStart(pi){
 }
 function eraseEnd(pi){if(eraseHeld.delete(pi))renderPads();}
 $('bKeys').onclick=()=>{keys=!keys;renderPads();renderTransport();renderChords();};
-$('bView').onclick=()=>{view=view==='mix'?'focus':view==='focus'?1:view===1?4:'mix';UI.view=view;saveUI();renderTransport();
-  toast(view==='mix'?'MIX: every sound that is playing gets its own piece of the screen.':view==='focus'?'FOCUS: video follows the selected track ('+TL[selTrack]+').':view===1?'LATEST: only the most recent hit.':'TRACKS: one quarter per track.',1800);};
+$('bView').onclick=()=>{view=view==='mix'?'focus':view==='focus'?1:view===1?4:view===4?'rand':'mix';if(view==='rand')randView(true);UI.view=view;saveUI();renderTransport();
+  toast(view==='mix'?'MIX: every sound that is playing gets its own piece of the screen.':view==='focus'?'FOCUS: video follows the selected track ('+TL[selTrack]+').':view===1?'LATEST: only the most recent hit.':view===4?'TRACKS: one quarter per track.':'RANDOM: jumps between the views on the beat.',1800);};
 
 const setBpm=v=>{S.bpm=Math.max(60,Math.min(180,v));save();for(let t=0;t<5;t++)applyTrackFx(t);renderTransport();drawTrim();if(ctx&&fx.ECHO)dly.delayTime.setValueAtTime(Math.min(1.9,stepDur()*3),ctx.currentTime);};
 $('bpmDn').onclick=()=>setBpm(S.bpm-1);$('bpmUp').onclick=()=>setBpm(S.bpm+1);
