@@ -151,6 +151,12 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .bkeys .root::after{content:'';position:absolute;left:22%;right:22%;bottom:6px;height:4px;border-radius:2px;background:var(--fire)}
 .bkeys .bk.root::after{bottom:4px}
 .bkeys .dn{background:var(--air)!important}
+/* note names, kept quiet */
+.bkeys button{display:flex;align-items:flex-end;justify-content:center;font-size:9px;letter-spacing:0;line-height:1;padding-bottom:16px;color:var(--ink)}
+.bkeys button>*{pointer-events:none}
+.bkeys .wk{color:rgba(49,48,67,.45);padding-bottom:16px}
+.bkeys .bk{color:rgba(255,255,255,.4);font-size:8px;padding-bottom:11px}
+.bkeys .out{color:rgba(255,255,255,.24)!important}
 .blane{display:grid;grid-template-columns:repeat(16,1fr);gap:2px;margin-top:8px;touch-action:pan-y}
 .blane button{height:30px;padding:0;border-radius:4px;font-size:7.5px;letter-spacing:0;background:var(--ink);color:var(--w);overflow:hidden}
 .blane button:nth-child(4n+1){margin-left:2px}
@@ -596,7 +602,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.17</div>
+    <div class="ver">VBM-16 · VERSION 0.5.18</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1984,7 +1990,7 @@ function renderBass(){
   [...$('bSnd').children].forEach(b=>b.classList.toggle('on',b.dataset.k===S.bass.snd));
   $('bOct').textContent='C'+S.bass.oct;$('bQuant').classList.toggle('on',S.bass.quant);$('bMute').classList.toggle('on',!!muted[4]);
   $('bVol').value=S.bass.vol;$('oBVol').textContent=S.bass.vol;$('bTune').value=S.bass.tune;$('oBTune').textContent=tuneTxt();
-  [...$('bsKeys').children].forEach(k=>{const n=bassLow()+(+k.dataset.i);k.classList.toggle('out',S.bass.quant&&!inScale(n));k.classList.toggle('root',(((n-S.bass.root)%12)+12)%12===0);});
+  [...$('bsKeys').children].forEach(k=>{const n=bassLow()+(+k.dataset.i);k.textContent=NOTE[((n%12)+12)%12];k.classList.toggle('out',S.bass.quant&&!inScale(n));k.classList.toggle('root',(((n-S.bass.root)%12)+12)%12===0);});
   renderBassLane();
 }
 function bassMute(on){muted[4]=on;if(on&&ctx){const now=ctx.currentTime;bassAll.forEach(v=>bassEnd(v,now,0.02));}renderTracks();if($('bsKeys').childElementCount)renderBass();}
@@ -2003,6 +2009,8 @@ function buildBass(){
   const up=e=>{const x=bassHeld.get(e.pointerId);if(!x)return;bassHeld.delete(e.pointerId);x.k.classList.remove('dn');bassUp(x.h);};
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>kb.addEventListener(ev,up));
   kb.addEventListener('contextmenu',e=>e.preventDefault());
+  /* iPhone: a quick second tap on a key would open the magnifier. Keys play from pointer events, so the touch itself can be cancelled */
+  kb.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});kb.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
   $('bOctD').onclick=()=>{S.bass.oct=Math.max(0,S.bass.oct-1);save();renderBass();};
   $('bOctU').onclick=()=>{S.bass.oct=Math.min(4,S.bass.oct+1);save();renderBass();};
   $('bQuant').onclick=()=>{S.bass.quant=!S.bass.quant;save();renderBass();};
