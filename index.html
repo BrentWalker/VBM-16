@@ -590,7 +590,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.13</div>
+    <div class="ver">VBM-16 · VERSION 0.5.14</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -679,7 +679,7 @@ const fixDuck=()=>{S.duckBy=fit5(S.duckBy,()=>[]).map(x=>Array.isArray(x)?x:x==n
 const MST_DEF={lo:0,mi:0,hi:0,lof:150,mif:2500,hif:8000,drive:25,glue:35};
 const fixMst=()=>{S.mst=Object.assign({},MST_DEF,S.mst||{});};fixMst();
 /* secret bass track (E): sound, octave, key and scale, scale lock, level, mute; one note row per pattern, {n: midi note, l: steps held} */
-const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0};/* tune: cents, to match samples that are a little sharp or flat */
+const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0,keyFrom:null};/* tune: cents, to match samples that are a little sharp or flat */
 const fixBass=()=>{S.bass=Object.assign({},BASS_DEF,S.bass||{});if(!['sub','808','rez','finger'].includes(S.bass.snd))S.bass.snd='rez';
   if(!Array.isArray(S.bassPat)||S.bassPat.length!==16)S.bassPat=Array.from({length:16},()=>[]);S.bassPat=S.bassPat.map(r=>Array.isArray(r)?r:[]);
   /* the bass has its own length per pattern (1, 2, 4 or 8 bars); a longer bass makes the pattern that long and the pads loop inside it */
@@ -1905,11 +1905,20 @@ function bassDetect(tr){
 
 const tuneTxt=()=>(S.bass.tune>0?'+':'')+S.bass.tune+' c';
 function bassKeyName(){return NOTE[S.bass.root]+' '+SCALE_L.find(x=>x[0]===S.bass.scale)[1];}
+/* a bass key read FROM a track follows the pads: pitch them and the key is read again,
+   and the bass notes move by the same amount so the line stays in key */
+let bassFollowT=0;
+function bassFollow(){clearTimeout(bassFollowT);bassFollowT=setTimeout(()=>{
+  const t=S.bass.keyFrom;if(t==null)return;const k=bassDetect(t);if(!k)return;
+  const sc=k.mode==='major'?'major':'minor',d=((k.root-S.bass.root+6)%12+12)%12-6;
+  if(!d&&sc===S.bass.scale)return;
+  if(d)S.bassPat.forEach(r=>r.forEach(c=>{if(c)c.n+=d;}));
+  S.bass.root=k.root;S.bass.scale=sc;save();renderBass();renderBassLane();if(S.bass.on)toast('BASS KEY '+bassKeyName(),1100);},300);}
 function openBassKey(){
   const tr=[0,1,2,3].filter(t=>S.patterns.some(P=>P[t].some(c=>cellEvs(c).length)));
   openPick('KEY',[...tr.map(t=>['FROM '+TL[t],()=>{const k=bassDetect(t);if(!k){toast('NO KEY FOUND ON '+TL[t],1400);return;}
-      pushUndo();S.bass.root=k.root;S.bass.scale=k.mode==='major'?'major':'minor';save();renderBass();toast('KEY '+bassKeyName(),1400);}]),
-    ...NOTE.map((nm,r)=>[nm,()=>openPick('SCALE',SCALE_L.map(([k,l])=>[l,()=>{pushUndo();S.bass.root=r;S.bass.scale=k;save();renderBass();}]))])]);
+      pushUndo();S.bass.root=k.root;S.bass.scale=k.mode==='major'?'major':'minor';S.bass.keyFrom=t;save();renderBass();toast('KEY '+bassKeyName(),1400);}]),
+    ...NOTE.map((nm,r)=>[nm,()=>openPick('SCALE',SCALE_L.map(([k,l])=>[l,()=>{pushUndo();S.bass.root=r;S.bass.scale=k;S.bass.keyFrom=null;save();renderBass();}]))])]);
 }
 /* live: hold a key to play; with REC on and the beat playing the note lands on the nearest step and lasts as long as it is held */
 const bassHeld=new Map();
@@ -2834,7 +2843,7 @@ function bankBtn(el,fn){
   el.addEventListener('pointerdown',e=>{if(heldBank()<0)return;e.preventDefault();swallow=true;fn();try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}});
   el.addEventListener('click',e=>{if(swallow){swallow=false;e.stopImmediatePropagation();}},true);
 }
-$('pPitch').oninput=e=>{const v=+e.target.value;setPadParam('padSemi',v,'pitch '+(v>0?'+':'')+v,'pitch');};
+$('pPitch').oninput=e=>{const v=+e.target.value;setPadParam('padSemi',v,'pitch '+(v>0?'+':'')+v,'pitch');bassFollow();};
 $('pVol').oninput=e=>setPadParam('padVol',e.target.value/100,'level '+e.target.value,'vol');
 const revTog=()=>{const v=!S.padRev[selPad];setPadParam('padRev',v,'reverse '+(v?'on':'off'));};
 $('pRev').onclick=revTog;bankBtn($('pRev'),revTog);
