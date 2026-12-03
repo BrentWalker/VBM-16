@@ -14,7 +14,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
 :root{--ink:#313043;--slate:#424C60;--purple:#57556F;--earth:#7C5D48;--air:#ADCFDE;--fire:#DC7B78;--water:#7EB3D2;--w:#fff}
-header{display:flex;align-items:center;gap:6px;padding:2px 0 10px}
+header{display:flex;align-items:center;gap:6px;padding:2px 0 8px}
 .forge{flex:0 0 auto;font-weight:800;letter-spacing:.02em;font-size:clamp(24px,7.4vw,32px);line-height:1;color:var(--air);margin-right:4px}
 .hic{background:var(--slate);color:var(--air)}
 .ur{font-size:18px;background:var(--slate)}
@@ -62,8 +62,8 @@ body.wide #panelsL,body.wide #colR>:last-child{margin-bottom:40px}
 .bpm span{min-width:30px;text-align:center;font-size:13px;font-weight:700;cursor:pointer;-webkit-user-select:none;user-select:none}
 .bpm span.tap,.tapB.tap{background:var(--fire);color:#fff;border-radius:6px}
 #gCount.on{background:var(--water);color:var(--ink)}
-.transport>button{padding:0;height:44px;position:relative}
-.transport .bpm{height:44px;flex:1.7}
+.transport>button{padding:0;height:38px;position:relative}
+.transport .bpm{height:38px;flex:1.7}
 #bRec{color:var(--fire)}
 .kill{color:var(--fire)}
 .kill:active{background:var(--fire)!important;color:var(--ink)}
@@ -184,7 +184,7 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .bStr{position:absolute;top:50%;height:22px;margin-top:-11px;left:var(--dkL,150px);right:var(--dkR,28px);pointer-events:none;opacity:.32}
 .bStr canvas{display:block;width:100%;height:100%}
 /* the WAVEFORM panel */
-#tdWaveW{position:relative;height:150px}
+#tdWaveW{position:relative;height:122px}
 #ptWave{border-radius:4px 4px 10px 10px}
 #ptWave.held{box-shadow:0 0 0 2px var(--fire)}
 .lpRow{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:5px}
@@ -215,6 +215,7 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .panel.min{padding:0 12px!important;height:44px;display:flex;align-items:center}
 .panel.min h3{margin:0;padding:0!important;width:100%;height:44px;line-height:1;-webkit-user-select:none;user-select:none}
 .panel.min h3::after{content:"▸"}
+#secVid.panel.min,#secVid.panel.min h3{height:38px}
 .panel.min h3.grip{padding-left:14px!important}
 .panel.min>*:not(h3){display:none!important}
 .panel.tight{margin-top:8px;padding:8px 10px}
@@ -358,7 +359,7 @@ button.danger{background:var(--fire);color:var(--ink);font-weight:700}
 .est{margin-top:8px;background:var(--purple);border-radius:10px;padding:8px;font-size:11px;line-height:1.5;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 .est .bar{width:100%}
 #estBtn{background:var(--air);color:var(--ink);font-weight:700;padding:10px 18px}
-header>button,header>label.btn{flex:1 1 0;min-width:0;height:42px;padding:0;border-radius:11px}
+header>button,header>label.btn{flex:1 1 0;min-width:0;height:36px;padding:0;border-radius:11px}
 header>#bExp{flex:1.7 1 0}
 .vgrip{height:16px;width:72px;margin:6px auto 0;border-radius:8px;background:var(--purple);touch-action:none;cursor:ns-resize;position:relative}
 .vgrip::before,.vgrip::after{content:"";position:absolute;left:18px;right:18px;height:2px;border-radius:1px;background:var(--air);opacity:.7}
@@ -584,7 +585,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.10</div>
+    <div class="ver">VBM-16 · VERSION 0.5.11</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
