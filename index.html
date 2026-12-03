@@ -196,6 +196,18 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 #ptWave{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:10px;background:#313043;touch-action:none}
 .trimBar{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:10px;opacity:.9}
 .trimBar span{flex:1;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* compact TRIM & PLAY: the wave keeps its size, every control under it sits as tight as the tightest controls in the app,
+   so TRIM & PLAY and PAD BANKS fit on the screen together */
+#psA .psh{padding:5px 2px 3px}
+#psA .lpRow{gap:3px;margin-top:3px}
+#psA .lpRow button{height:26px;font-size:10px}
+#psA .trimBar{margin-top:0}
+#psA .ctl{margin-top:2px}
+#psA .ctl input[type=range]{height:26px}
+#psA .row,#psA #pMode{margin-top:3px;gap:4px}
+#psA .row button,#psA #pChoke button,#psA #pMode button{padding:5px 0;font-size:10px;min-height:0}
+#secPads .row{margin-top:5px}
+#secPads .row button{padding:5px 0}
 /* every closed panel is the same height with the same gap */
 .panel.min{padding:0 12px!important;height:44px;display:flex;align-items:center}
 .panel.min h3{margin:0;padding:0!important;width:100%;height:44px;line-height:1;-webkit-user-select:none;user-select:none}
@@ -568,7 +580,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.7</div>
+    <div class="ver">VBM-16 · VERSION 0.5.8</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
