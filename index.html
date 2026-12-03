@@ -336,6 +336,12 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 #tfx .mt{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--mc);opacity:.7;border-radius:0 2px 2px 0;pointer-events:none;transition:width .05s linear}
 #tfxAmts .ctl output{width:56px}
 #tfxAmts .ctl label{width:74px}
+#tfxAmts .ctl2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tfxAmts .ctl2 .ctl{display:grid;grid-template-columns:1fr auto;gap:0 6px;align-items:center}
+#tfxAmts .ctl2 .ctl label{width:auto;grid-row:1;grid-column:1}
+#tfxAmts .ctl2 .ctl output{width:auto;grid-row:1;grid-column:2}
+#tfxAmts .ctl2 .ctl input{grid-row:2;grid-column:1/-1;width:100%}
+#tfxAmts .tlvl{border-top:1px solid rgba(173,207,222,.18);padding-top:6px;margin-top:8px}
 .tvLab{font-size:10px;letter-spacing:.1em;opacity:.8;margin:9px 0 0}
 .tvH{font-size:10px;letter-spacing:.12em;opacity:.8;margin:10px 0 5px}
 .tvGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -590,7 +596,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.14</div>
+    <div class="ver">VBM-16 · VERSION 0.5.15</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -636,7 +642,10 @@ const FPS=12,MAXF=24,FRAME_M=320,MAXLISTEN=60,KEY='forge-video-sampler-v1';
 const MAXST=128,LENS=[1,2,4,8];
 const NP=128,NB=8;
 /* track FX: label, and what the amount slider does */
-const TFX=[['GAIN','GAIN','LEVEL'],['DRV','DRV','DRIVE'],['LCUT','LCUT','LOW CUT'],['HCUT','HCUT','HIGH CUT'],['LBST','LBST','LOW BOOST'],['HBST','HBST','HIGH BOOST'],['VERB','VERB','REVERB'],['DLY','DLY','DELAY']];
+const TFX=[['DRV','DRV','DRIVE'],['LCUT','LCUT','LOW CUT'],['HCUT','HCUT','HIGH CUT'],['LBST','LBST','LOW BOOST'],['HBST','HBST','HIGH BOOST'],['VERB','VERB','REVERB'],['DLY','DLY','DELAY'],['PAN','PAN','AUTO PAN']];
+/* auto pan sweeps left to right once every interval, synced to the tempo */
+const PAN_IV=[['4 BAR',64],['2 BAR',32],['1 BAR',16],['1/2',8],['1/4',4],['1/8',2],['1/16',1]];
+const panIv=v=>PAN_IV[Math.min(PAN_IV.length-1,Math.floor(v/100*PAN_IV.length))];
 const TFX_OLD={LOW:'HCUT',HIGH:'LCUT',ECHO:'DLY',DRIVE:'DRV',VERB:'VERB'};
 const PAD_DEF={padChoke:0,padSemi:0,padVol:1,padRev:false,padFi:0,padFo:0,padDecay:100,padMode:'one',padLoop:false,padFreeze:-1};
 function padDefaults(){const o={};for(const k in PAD_DEF)o[k]=Array(NP).fill(PAD_DEF[k]);return o;}
@@ -656,10 +665,14 @@ fixPadArrays();loopMigrate();
 const fit5=(a,mk)=>{if(!Array.isArray(a))a=[];a=a.slice(0,5);while(a.length<5)a.push(mk());return a;};
 function fixTrackFx(){
   S.trackFx=fit5(S.trackFx,()=>[]);S.trackFxOn=fit5(S.trackFxOn,()=>true);S.trackFxAmt=fit5(S.trackFxAmt,()=>({}));
+  /* GAIN used to be one of the FX; its setting becomes the track LEVEL */
+  S.trackFx.forEach((a,t)=>{if((a||[]).includes('GAIN')&&S.trackFxAmt[t].LVL==null&&S.trackFxAmt[t].GAIN!=null)S.trackFxAmt[t].LVL=S.trackFxAmt[t].GAIN;delete S.trackFxAmt[t].GAIN;});
   S.trackFx=S.trackFx.map(a=>[...new Set((a||[]).map(k=>TFX.some(x=>x[0]===k)?k:TFX_OLD[k]).filter(Boolean))].slice(0,2));
 }
 fixTrackFx();
-const tAmt=(t,k)=>{const v=S.trackFxAmt[t][k];return v==null?50:v;};
+const tAmt=(t,k)=>{const v=S.trackFxAmt[t][k];return v==null?(k==='PANR'?36:50):v;};
+/* track level is always there, outside the 2 FX: -12 dB to +12 dB, 0 dB in the middle */
+const tLvlDb=t=>(tAmt(t,'LVL')-50)*0.24;
 const plen=p=>S.patLen[p]*16;
 /* per-track length in bars. The pattern runs as long as its longest track; shorter tracks loop inside it and every track restarts together */
 const fixTrkLen=()=>{if(!Array.isArray(S.trkLen)||S.trkLen.length!==16)S.trkLen=S.patLen.map(n=>[n,n,n,n]);S.trkLen.forEach((a,p)=>{if(!Array.isArray(a)||a.length!==4)S.trkLen[p]=[S.patLen[p],S.patLen[p],S.patLen[p],S.patLen[p]];});};
@@ -752,10 +765,11 @@ function initAudio(){
     lo.type='lowpass';lo.frequency.value=20000;lo.Q.value=3;hi.type='highpass';hi.frequency.value=10;hi.Q.value=2;
     es.gain.value=0;ef.gain.value=0.42;vs.gain.value=0;
     lb.type='lowshelf';lb.frequency.value=110;lb.gain.value=0;hb.type='highshelf';hb.frequency.value=6000;hb.gain.value=0;
-    const dk=ctx.createGain();g.connect(lo);lo.connect(hi);hi.connect(lb);lb.connect(hb);hb.connect(dr);dr.connect(out);out.connect(dk);dk.connect(bus);
+    const dk=ctx.createGain(),pn=ctx.createStereoPanner(),pl=ctx.createOscillator(),pd=ctx.createGain();pd.gain.value=0;pl.frequency.value=0.5;pl.connect(pd);pd.connect(pn.pan);pl.start();
+    g.connect(lo);lo.connect(hi);hi.connect(lb);lb.connect(hb);hb.connect(dr);dr.connect(out);out.connect(pn);pn.connect(dk);dk.connect(bus);
     dr.connect(es);es.connect(de);de.connect(ef);ef.connect(de);de.connect(out);dr.connect(vs);vs.connect(verb);
     const an=ctx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=0;dk.connect(an);/* level meter tap, plays nothing */
-    trackG.push(g);TN.push({lo,hi,lb,hb,dr,out,es,de,vs,an,dk});
+    trackG.push(g);TN.push({lo,hi,lb,hb,dr,out,es,de,vs,an,dk,pn,pl,pd});
   }
   for(let i=0;i<5;i++)applyTrackFx(i);
   bassAn=ctx.createAnalyser();bassAn.fftSize=2048;TN[4].dk.connect(bassAn);/* the bass picture reads this, plays nothing */
@@ -794,7 +808,8 @@ function driveCurve(a){const k=Math.round(1+a/100*9);if(driveCache[k])return dri
   for(let i=0;i<2048;i++){const x=i/2047*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)*0.85;}return driveCache[k]=c;}
 function applyTrackFx(t){
   if(!ctx||!TN[t])return;const n=TN[t],now=ctx.currentTime,on=k=>tfxOn(t,k),a=k=>tAmt(t,k);
-  n.out.gain.setTargetAtTime(on('GAIN')?Math.pow(10,(a('GAIN')-50)*0.24/20):1,now,0.02);/* -12 dB to +12 dB */
+  n.out.gain.setTargetAtTime(Math.pow(10,tLvlDb(t)/20),now,0.02);/* LEVEL, always on */
+  n.pl.frequency.setTargetAtTime(1/(stepDur()*panIv(a('PANR'))[1]),now,0.02);n.pd.gain.setTargetAtTime(on('PAN')?a('PAN')/100:0,now,0.05);
   n.dr.curve=on('DRV')?driveCurve(a('DRV')):null;
   n.hi.frequency.setTargetAtTime(on('LCUT')?40*Math.pow(2,a('LCUT')/100*5.3):10,now,0.02);/* low cut: 40 Hz to 1.6 kHz */
   n.lo.frequency.setTargetAtTime(on('HCUT')?20000*Math.pow(2,-a('HCUT')/100*5.3):20000,now,0.02);/* high cut: 20 kHz to 500 Hz */
@@ -2331,11 +2346,17 @@ function renderTfx(){
     b.classList.toggle('set',a.length>0);b.classList.toggle('on',a.length>0&&S.trackFxOn[t]);});
   [...$('tfxGrid').children].forEach(b=>b.classList.toggle('on',S.trackFx[tfxEdit].includes(b.dataset.k)));
   const box=$('tfxAmts');if(!box)return;box.innerHTML='';
+  const slid=(t,k,lab,fmt,undo)=>{const row=document.createElement('div');row.className='ctl';
+    row.innerHTML='<label>'+lab+'</label><input type="range" min="0" max="100" step="1"><output></output>';
+    const inp=row.querySelector('input'),out=row.querySelector('output');inp.value=tAmt(t,k);const show=()=>{out.textContent=fmt(tAmt(t,k));};
+    inp.oninput=()=>{pushUndo(undo+t+k);S.trackFxAmt[t][k]=+inp.value;save();applyTrackFx(t);show();};show();return row;};
   S.trackFx[tfxEdit].forEach(k=>{const t=tfxEdit,d=TFX.find(x=>x[0]===k),row=document.createElement('div');row.className='ctl';
+    if(k==='PAN'){row.className='ctl2';row.append(slid(t,'PANR','RATE',v=>panIv(v)[0],'tamt'),slid(t,'PAN','AMOUNT',v=>v+'%','tamt'));box.appendChild(row);return;}
     row.innerHTML='<label>'+d[2]+'</label><input type="range" min="0" max="100" step="1"><output></output>';
     const inp=row.querySelector('input'),out=row.querySelector('output');inp.value=tAmt(t,k);
-    const show=()=>{const v=tAmt(t,k);out.textContent=k==='GAIN'?((v-50)*0.24>0?'+':'')+((v-50)*0.24).toFixed(1)+'dB':k==='LCUT'?Math.round(40*Math.pow(2,v/100*5.3))+'Hz':k==='HCUT'?(20000*Math.pow(2,-v/100*5.3)/1000).toFixed(1)+'k':(k==='LBST'||k==='HBST')?'+'+(v/100*12).toFixed(1)+'dB':v+'%';};
+    const show=()=>{const v=tAmt(t,k);out.textContent=k==='LCUT'?Math.round(40*Math.pow(2,v/100*5.3))+'Hz':k==='HCUT'?(20000*Math.pow(2,-v/100*5.3)/1000).toFixed(1)+'k':(k==='LBST'||k==='HBST')?'+'+(v/100*12).toFixed(1)+'dB':v+'%';};
     inp.oninput=()=>{pushUndo('tamt'+t+k);S.trackFxAmt[t][k]=+inp.value;save();applyTrackFx(t);show();};show();box.appendChild(row);});
+  const lv=slid(tfxEdit,'LVL','LEVEL',v=>{const d=(v-50)*0.24;return (d>0?'+':'')+d.toFixed(1)+'dB';},'tlvl');lv.classList.add('tlvl');box.appendChild(lv);
 }
 /* clear mode: hold the red button (or double tap it to lock) and tap banks or pads to clear them */
 let clearMode=false,clearLatch=false,clrTap=0;
