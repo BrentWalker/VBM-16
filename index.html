@@ -169,6 +169,13 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 #psB .psh{border-top:1px solid rgba(173,207,222,.18);margin-top:6px}
 .psec.min .psh::after{content:"▸"}
 .psec.min .psb{display:none}
+#pTight{flex:0 0 32px;height:32px;padding:0;margin-left:-4px;background:transparent;border:0;box-shadow:none;font-size:13px;line-height:26px;opacity:.85}
+#pTight::before{content:"▾"}
+#secPad.tight #pTight::before{content:"▸"}
+#pVolSp{flex:0 0 32px;margin-left:-4px}
+#secPad.tight #psA .psh,#secPad.tight #lpCtl,#secPad.tight #psA .row,#secPad.tight #pChoke,#secPad.tight #pMode,#secPad.tight #psB{display:none!important}
+#secPad.tight #psA .psb{display:block!important}
+#secPad.tight #tdWaveW{margin-top:2px}
 .panel h3>span{margin-left:auto}
 .panel h3.grip{position:relative;padding-left:14px}
 .pgrip{position:absolute;left:0;top:50%;width:8px;height:12px;margin-top:-6px;opacity:.55}
@@ -212,10 +219,9 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 #secPads .row{margin-top:5px}
 #secPads .row button{padding:5px 0}
 /* every closed panel is the same height with the same gap */
-.panel.min{padding:0 12px!important;height:44px;display:flex;align-items:center}
-.panel.min h3{margin:0;padding:0!important;width:100%;height:44px;line-height:1;-webkit-user-select:none;user-select:none}
+.panel.min{padding:0 12px!important;height:38px;display:flex;align-items:center}
+.panel.min h3{margin:0;padding:0!important;width:100%;height:38px;line-height:1;-webkit-user-select:none;user-select:none}
 .panel.min h3::after{content:"▸"}
-#secVid.panel.min,#secVid.panel.min h3{height:38px}
 .panel.min h3.grip{padding-left:14px!important}
 .panel.min>*:not(h3){display:none!important}
 .panel.tight{margin-top:8px;padding:8px 10px}
@@ -456,8 +462,8 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
       <div class="lpRow"><button id="lpLock">LOCK</button><button id="lpBars">BARS</button><button id="lpSplit">SPLIT</button></div>
     </div>
     <div class="trimBar"><span id="ptInfo"></span></div>
-    <div class="ctl"><label>PITCH</label><input type="range" id="pPitch" min="-12" max="12" step="1" value="0"><output id="oPitch">0</output></div>
-    <div class="ctl"><label>LEVEL</label><input type="range" id="pVol" min="0" max="150" step="1" value="100"><output id="oVol">100</output></div>
+    <div class="ctl"><label>PITCH</label><input type="range" id="pPitch" min="-12" max="12" step="1" value="0"><output id="oPitch">0</output><button id="pTight" aria-label="Show fewer controls"></button></div>
+    <div class="ctl"><label>LEVEL</label><input type="range" id="pVol" min="0" max="150" step="1" value="100"><output id="oVol">100</output><i id="pVolSp"></i></div>
     <div class="row"><button id="pRev">REVERSE OFF</button><button id="pAud">AUDITION</button></div>
     <div class="ctl seg" id="pChoke"><label>MUTE GRP</label><button data-g="0">OFF</button><button data-g="1">1</button><button data-g="2">2</button><button data-g="3">3</button><button data-g="4">4</button></div>
     <div class="row seg" id="pMode"><button data-m="one">ONE SHOT</button><button data-m="gate">GATE</button><button data-m="loop">LOOP</button></div>
@@ -585,7 +591,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.11</div>
+    <div class="ver">VBM-16 · VERSION 0.5.12</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2836,6 +2842,8 @@ $('pRev').onclick=revTog;bankBtn($('pRev'),revTog);
 $('pAud').onclick=()=>{initAudio();trigger(selTrack,selPad,0,ctx.currentTime);};
 
 /* the two parts of PAD EDIT fold on their own and stay that way */
+/* the triangle beside PITCH folds PAD EDIT down to waveform, PITCH and LEVEL */
+$('secPad').classList.toggle('tight',!!UI.padTight);$('pTight').onclick=e=>{e.stopPropagation();const t=!$('secPad').classList.contains('tight');$('secPad').classList.toggle('tight',t);UI.padTight=t;saveUI();drawTrim();};
 ['psA','psB'].forEach(id=>{const el=$(id);UI.psMin=UI.psMin||{};el.classList.toggle('min',!!UI.psMin[id]);el.querySelector('.psh').onclick=()=>{const m=!el.classList.contains('min');el.classList.toggle('min',m);UI.psMin[id]=m;saveUI();if(!m)drawTrim();};});
 $('bChain').onclick=()=>{chainOn=!chainOn;renderChain();};
 $('bChainClr').onclick=()=>{pushUndo();S.chain=[];save();renderChain();};
