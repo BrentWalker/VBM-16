@@ -596,7 +596,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.16</div>
+    <div class="ver">VBM-16 · VERSION 0.5.17</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1916,14 +1916,18 @@ function bassDetect(tr){
   if(!groups.size)return null;
   const tot=new Float64Array(12);let any=false,top=null,topN=0;
   for(const [sh,g] of groups){const list=[...g].sort((a,b)=>b[1]-a[1]);const sr=pads[list[0][0]].buf.sampleRate;
-    if(list[0][1]>topN){topN=list[0][1];top={pi:list[0][0],sh};}
+    for(const [pi,c] of list)if(pads[pi].srcKey&&c>topN){topN=c;top={pi,sh};}
+    if(!top&&list[0][1]>0)top={pi:list[0][0],sh};
     const parts=[];let n=0;for(const [pi,c] of list){const m=mono(pads[pi].buf);for(let k=0;k<Math.min(c,4)&&n<sr*40;k++){parts.push(m);n+=m.length;}}
     const all=new Float32Array(n);let o=0;parts.forEach(m=>{all.set(m.subarray(0,Math.min(m.length,n-o)),o);o+=m.length;});
     let ch=null;try{ch=chromaOf(all,sr);}catch(e){}if(!ch)continue;any=true;
     for(let pc=0;pc<12;pc++)tot[(((pc+sh)%12)+12)%12]+=ch[pc];}
   let k=null;if(any)try{k=keyFromChroma(tot);}catch(e){}
-  /* not enough to read: fall back to the video's key, moved by the main pad's pitch */
-  if(!k&&top){const sk=pads[top.pi].srcKey;if(sk){const [r,md]=sk.split(' ');const r0=NOTE.indexOf(r);if(r0>=0)k={root:(((r0+top.sh)%12)+12)%12,mode:md};}}
+  /* the video's key, moved by the main pad's pitch: used when the chops are not enough to read, and to settle
+     relative keys (F major and D minor are the same notes), so the bass agrees with PAD EDIT */
+  let vk=null;if(top){const sk=pads[top.pi].srcKey;if(sk){const [r,md]=sk.split(' ');const r0=NOTE.indexOf(r);if(r0>=0)vk={root:(((r0+top.sh)%12)+12)%12,mode:md};}}
+  if(!k)k=vk;
+  else if(vk&&vk.mode!==k.mode&&vk.root===(vk.mode==='minor'?(k.root+9)%12:(k.root+3)%12))k={...k,root:vk.root,mode:vk.mode,name:NOTE[vk.root]+(vk.mode==='minor'?'m':''),long:NOTE[vk.root]+' '+vk.mode};
   return k&&k.root>=0?k:null;
 }
 
