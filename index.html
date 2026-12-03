@@ -596,7 +596,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.15</div>
+    <div class="ver">VBM-16 · VERSION 0.5.16</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1617,6 +1617,15 @@ function meters(){
 /* metronome icon: the arm swings to the other side over each beat, and rests upright when stopped */
 function metSwing(b){const a=$('metArm');if(!a)return;a.style.transition='transform '+(60/S.bpm).toFixed(3)+'s ease-in-out';a.style.transform='rotate('+(b%2?24:-24)+'deg)';}
 function metRest(){const a=$('metArm');if(!a)return;a.style.transition='transform .25s ease-out';a.style.transform='rotate(0deg)';}
+/* an empty 4 UP square shows VBM-16 in rows that climb to the right, each row shifted half a word */
+let logoT=null;
+function logoTile(w,h){w=Math.round(w);h=Math.round(h);if(logoT&&logoT.width===w&&logoT.height===h)return logoT;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=COL.ink;g.fillRect(0,0,w,h);
+  const fs=Math.max(10,Math.round(Math.min(w,h)*0.085));g.font='bold '+fs+'px ui-monospace,Menlo,monospace';g.textBaseline='middle';
+  const txt='VBM-16',tw=g.measureText(txt).width,gx=tw+fs*1.4,gy=fs*2.1,R=Math.hypot(w,h);
+  g.translate(w/2,h/2);g.rotate(-Math.PI/6);g.fillStyle=COL.air;g.globalAlpha=0.09;
+  for(let r=-Math.ceil(R/gy),i=0;r*gy<=R;r++,i++){const off=(r&1)?gx/2:0;for(let x=-R-gx+off;x<=R;x+=gx)g.fillText(txt,x,r*gy);}
+  return logoT=c;}
 function loop(){
   requestAnimationFrame(loop);meters();duckAnim();bassLevel();strDraw();padHead();idleVids();
   const now=ctx?ctx.currentTime:0;
@@ -1649,7 +1658,7 @@ function loop(){
   let shown=null;const V=view==='rand'?rv.v:view;/* RANDOM borrows a mode at a time */
   if(V===4){
     const hw=W/2,hh=H/2;
-    for(let t=0;t<4;t++){const x=(t%2)*hw,y=Math.floor(t/2)*hh;if(act[t])drawVoice(act[t],x,y,hw,hh,now);}
+    for(let t=0;t<4;t++){const x=(t%2)*hw,y=Math.floor(t/2)*hh;if(act[t])drawVoice(act[t],x,y,hw,hh,now);else{g2.save();g2.globalAlpha=1;g2.drawImage(logoTile(hw,hh),x,y);g2.restore();}}
   }else if(V==='mix'&&[0,1,2,3].some(t=>S.tv[t].pos!=='auto'&&act[t])){
     /* placed tracks keep their own spot; the rest share the MIX layout underneath */
     const auto=sounding.filter(v=>S.tv[v.tr].pos==='auto').sort((a,b)=>b.start-a.start).slice(0,4).sort((a,b)=>a.tr-b.tr||a.start-b.start);
