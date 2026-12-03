@@ -170,6 +170,9 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .psec.min .psh::after{content:"▸"}
 .psec.min .psb{display:none}
 .panel h3>span{margin-left:auto}
+.panel h3.grip{position:relative;padding-left:14px}
+.pgrip{position:absolute;left:0;top:50%;width:8px;height:12px;margin-top:-6px;opacity:.55}
+.pgrip svg{width:100%;height:100%;fill:currentColor}
 /* now and then a duck and her ducklings paddle across the TRACK FX title, seen from above, fading in and out at the ends */
 #secFx h3{position:relative}
 #metArm{transform-origin:12px 16.5px;transform-box:view-box}
@@ -580,7 +583,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.8</div>
+    <div class="ver">VBM-16 · VERSION 0.5.9</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -3309,6 +3312,9 @@ document.querySelectorAll('section.panel[id]').forEach(sec=>{
     });
     return;
   }
+  /* a small grip before the title shows the panel can be moved (hold the left part of the title and drag) */
+  {const g=document.createElement('i');g.className='pgrip';g.setAttribute('aria-hidden','true');
+    g.innerHTML='<svg viewBox="0 0 8 12"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="2" cy="10" r="1.1"/><circle cx="6" cy="10" r="1.1"/></svg>';h3.prepend(g);h3.classList.add('grip');}
   /* window-level listeners, because moving the panel in the page would drop a pointer capture */
   h3.addEventListener('pointerdown',e=>{
     if(!gripZone(h3,e.clientX))return;
