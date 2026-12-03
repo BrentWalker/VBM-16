@@ -602,7 +602,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.18</div>
+    <div class="ver">VBM-16 · VERSION 0.5.19</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1832,9 +1832,9 @@ const bassSat=(()=>{const c=new Float32Array(2048);for(let i=0;i<2048;i++){const
 function bassNote(n,t,dur){
   if(!ctx||!trackG[4])return null;
   const f=440*Math.pow(2,(n-69+(S.bass.tune||0)/100)/12),snd=S.bass.snd,vol=S.bass.vol/100*0.85,out=ctx.createGain(),src=[];
-  const prev=bassV&&!bassV.done&&bassV.end>t?bassV:null;if(bassV)bassEnd(bassV,t,0.006);
+  const prev=bassV&&!bassV.done&&bassV.end>t?bassV:null;if(bassV)bassEnd(bassV,t,bassFade(bassV.f));
   const osc=(type,fq)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(fq,t);src.push(o);return o;};
-  let A=0.005,Rl=0.06;
+  let A=0.005,Rl=0.12;/* SUB and 808 fade out gently: on a phone speaker a quick fade of a deep note is heard as a click */
   /* each sound keeps its character in the range a phone speaker can play (above about 150 Hz), not only in the deep low end */
   if(snd==='sub'){/* SUB: round and clean, a sine with soft 2nd and 3rd harmonics */
     const o=osc('sine',f),h2=osc('sine',f*2),h3=osc('sine',f*3),g2=ctx.createGain(),g3=ctx.createGain();g2.gain.value=0.22;g3.gain.value=0.07;
@@ -1845,7 +1845,7 @@ function bassNote(n,t,dur){
     else{o.frequency.setValueAtTime(f*3.2,t);o.frequency.exponentialRampToValueAtTime(f,t+0.06);
       cg.gain.setValueAtTime(0.35,t);cg.gain.exponentialRampToValueAtTime(0.0001,t+0.012);}
     if(prev&&prev.snd==='808')cg.gain.value=0;
-    o.connect(pre);pre.connect(ws);ws.connect(out);ck.connect(cg);cg.connect(out);A=0.002;Rl=0.09;}
+    o.connect(pre);pre.connect(ws);ws.connect(out);ck.connect(cg);cg.connect(out);A=0.002;Rl=0.15;}
   else if(snd==='rez'){/* REZ: a saw through a squelchy resonant filter that snaps open on every note and closes fast */
     const a=osc('sawtooth',f),sub=osc('sine',f),lp=ctx.createBiquadFilter(),ga=ctx.createGain(),sg=ctx.createGain();
     lp.type='lowpass';lp.Q.value=11;const top=Math.min(7000,Math.max(1500,f*36)),low=Math.max(140,f*2.5);
@@ -1857,14 +1857,17 @@ function bassNote(n,t,dur){
     bs.connect(lp);lp.connect(bg);bg.connect(out);A=0.002;Rl=0.07;}
   const g=out.gain;g.setValueAtTime(0,t);g.linearRampToValueAtTime(vol,t+A);
   if(snd==='808')g.setTargetAtTime(vol*0.55,t+A,Math.max(0.25,dur*0.8));
-  g.setTargetAtTime(0,t+dur,Rl/3);
-  out.connect(trackG[4]);src.forEach(o=>{o.start(t);o.stop(t+dur+Rl*3+0.05);});
+  const rt=Math.max(Rl/3,bassFade(f));g.setTargetAtTime(0,t+dur,rt);
+  out.connect(trackG[4]);src.forEach(o=>{o.start(t);o.stop(t+dur+rt*9+0.05);});
   const v={src,out,start:t,end:t+dur,f,snd,n,done:false};bassV=v;
   bassAll=bassAll.filter(x=>!x.done&&x.end>ctx.currentTime);bassAll.push(v);return v;
 }
-function bassEnd(v,t,tau){if(!v||v.done)return;v.done=true;if(t>=v.end)return;
-  try{v.out.gain.cancelScheduledValues(t);v.out.gain.setTargetAtTime(0,t,tau||0.02);}catch(e){}
-  v.src.forEach(o=>{try{o.stop(t+(tau||0.02)*6+0.02);}catch(e){}});v.end=t;}
+/* a low note needs a fade of at least about one wave, or the cut itself clicks (a 41 Hz wave is 24 ms long) */
+const bassFade=f=>Math.min(0.05,Math.max(0.012,1/(f||80)));
+function bassEnd(v,t,tau){if(!v||v.done)return;v.done=true;if(t>=v.end)return;tau=Math.max(tau||0.02,bassFade(v.f));
+  /* hold the level it is at right now, then fade from there (cancelling alone can jump the level and click) */
+  const g=v.out.gain;try{if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);}g.setTargetAtTime(0,t,tau);}catch(e){}
+  v.src.forEach(o=>{try{o.stop(t+tau*9+0.02);}catch(e){}});v.end=t;}
 /* how loud track E is right now (drives the string) */
 function bassLevel(){if(!bassAn||!S.bass.on){bassLv*=0.9;bassPk=0;return;}bassAn.getFloatTimeDomainData(bassBuf);let pk=0;for(let i=0;i<bassBuf.length;i++){const a=Math.abs(bassBuf[i]);if(a>pk)pk=a;}
   bassPk=pk;bassLv=Math.max(pk,bassLv*0.9);
