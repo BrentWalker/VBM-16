@@ -602,7 +602,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.5.19</div>
+    <div class="ver">VBM-16 · VERSION 0.5.20</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -3016,13 +3016,14 @@ function toast(t,ms){const el=$('toast');el.textContent=t;el.classList.remove('h
 const nn=i=>String(i+1).padStart(3,'0');
 const safe=t=>(t||'session').replace(/[^a-z0-9 _-]/gi,'').trim().replace(/\s+/g,'-')||'session';
 function encodeWav(buf){
-  const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,bytes=n*ch*2,ab=new ArrayBuffer(44+bytes),v=new DataView(ab);
+  const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,bytes=n*ch*2,ab=new ArrayBuffer(44),v=new DataView(ab);
   const w=(o,str)=>{for(let i=0;i<str.length;i++)v.setUint8(o+i,str.charCodeAt(i));};
   w(0,'RIFF');v.setUint32(4,36+bytes,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);
   v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,bytes,true);
-  const data=[];for(let c=0;c<ch;c++)data.push(buf.getChannelData(c));
-  let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,data[c][i]));v.setInt16(o,x<0?x*0x8000:x*0x7fff,true);o+=2;}
-  return new Blob([ab],{type:'audio/wav'});
+  const data=[],parts=[ab];for(let c=0;c<ch;c++)data.push(buf.getChannelData(c));
+  for(let s0=0;s0<n;s0+=262144){const m=Math.min(262144,n-s0),q=new Int16Array(m*ch);let o=0;
+    for(let i=s0;i<s0+m;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,data[c][i]));q[o++]=x<0?x*0x8000:x*0x7fff;}parts.push(q.buffer);}
+  return new Blob(parts,{type:'audio/wav'});
 }
 /* pad pictures are kept as image bitmaps, not canvases: iPhones blank out canvases once all of them together pass about
    384 MB, which a full set of 128 video pads can reach. Bitmaps don't count toward that limit */
@@ -3083,13 +3084,41 @@ async function saveStandalone(name,blob){
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},5000);
   return 'DOWNLOADING';
 }
+/* ZIP files without loading everything into memory at once (a big session with videos crashed iPhone Safari).
+   Files are stored as they are, and the zip is a Blob made of the pieces, so a video file is never copied into memory. */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+async function crcOf(blob){let c=0xFFFFFFFF;const CH=4<<20;
+  for(let o=0;o<blob.size;o+=CH){const u=new Uint8Array(await blob.slice(o,o+CH).arrayBuffer());for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);await new Promise(r=>setTimeout(r,0));}
+  return (c^0xFFFFFFFF)>>>0;}
+async function makeZip(entries,onStep){
+  const parts=[],cd=[],te=new TextEncoder();let off=0,i=0;
+  for(const e of entries){const name=te.encode(e.name),data=e.data instanceof Blob?e.data:new Blob([e.data]),crc=await crcOf(data),sz=data.size;
+    if(off+sz>0xFFFFFFF0)throw new Error('too big');
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,name.length,true);
+    parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cd.push(c.buffer,name);off+=30+name.length+sz;if(onStep)onStep(++i,entries.length);}
+  const cdSize=cd.reduce((a,b)=>a+b.byteLength,0),z=new DataView(new ArrayBuffer(22));
+  z.setUint32(0,0x06054b50,true);z.setUint16(8,entries.length,true);z.setUint16(10,entries.length,true);z.setUint32(12,cdSize,true);z.setUint32(16,off,true);
+  return new Blob([...parts,...cd,z.buffer],{type:'application/zip'});}
+/* opening: read the list at the end of the file, then take each stored file as a slice (no copy). Zips with packed files go to JSZip */
+async function openZip(file){
+  const tail=Math.min(file.size,65557),tb=new DataView(await file.slice(file.size-tail).arrayBuffer());let e=-1;
+  for(let i=tail-22;i>=0;i--)if(tb.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw new Error('not a zip');
+  const n=tb.getUint16(e+10,true),cs=tb.getUint32(e+12,true),co=tb.getUint32(e+16,true),cdv=new DataView(await file.slice(co,co+cs).arrayBuffer()),td=new TextDecoder(),map=new Map();let p=0,packed=false;
+  for(let k=0;k<n;k++){const m=cdv.getUint16(p+10,true),sz=cdv.getUint32(p+20,true),nl=cdv.getUint16(p+28,true),xl=cdv.getUint16(p+30,true),cl=cdv.getUint16(p+32,true),lo=cdv.getUint32(p+42,true);
+    const name=td.decode(new Uint8Array(cdv.buffer,p+46,nl));if(m!==0)packed=true;map.set(name,{lo,sz});p+=46+nl+xl+cl;}
+  if(packed){if(!window.JSZip)throw new Error('nozip');return JSZip.loadAsync(file);}
+  const get=async f=>{const h=new DataView(await file.slice(f.lo,f.lo+30).arrayBuffer()),st=f.lo+30+h.getUint16(26,true)+h.getUint16(28,true);return file.slice(st,st+f.sz);};
+  return {file:name=>{const f=map.get(name);return f?{async:async type=>{const b=await get(f);return type==='string'?b.text():type==='arraybuffer'?b.arrayBuffer():b;}}:null;},
+    forEach:cb=>map.forEach((f,name)=>cb(name,{name,dir:name.endsWith('/'),async:async type=>{const b=await get(f);return type==='string'?b.text():type==='arraybuffer'?b.arrayBuffer():b;}}))};}
 async function saveSession(){
-  if(!window.JSZip){toast('Could not load the zip tool. Check your connection and try again.',3000);return;}
   if(playing)stop();toast('Packing session…',0);
-  const z=new JSZip(),meta=[];
+  const ents=[],meta=[];const z={file:(name,data)=>ents.push({name,data})};
   for(let i=0;i<NP;i++){const p=pads[i];if(!p){meta.push(null);continue;}
     const r=await padRecord(p),f='samples/'+nn(i)+'-'+safe(p.name||p.cat)+'.wav';
-    z.file(f,r.wav);r.frames.forEach((b,k)=>{if(b)z.file('frames/'+nn(i)+'/'+String(k).padStart(3,'0')+'.jpg',b,{compression:'STORE'});});
+    z.file(f,r.wav);r.frames.forEach((b,k)=>{if(b)z.file('frames/'+nn(i)+'/'+String(k).padStart(3,'0')+'.jpg',b);});
     meta.push({...r.meta,srcRef:p.srcId,wav:f,frames:r.frames.length,fdir:'frames/'+nn(i)});
   }
   /* full videos (on by default): the original file plus its sound as WAV, so it opens again on any phone without re-listening */
@@ -3097,18 +3126,17 @@ async function saveSession(){
   if(UI.inclVids!==false)for(const src of sources){if(!src.file||!src.audio)continue;
     toast('Packing session… video '+src.name,0);
     const ext=((src.file.name||'').match(/\.(\w+)$/)||[,'mp4'])[1].toLowerCase(),vf='videos/'+src.id+'.'+ext,af='videos/'+src.id+'-audio.wav';
-    z.file(vf,src.file,{compression:'STORE'});z.file(af,encodeWav(src.audio));
+    z.file(vf,src.file);z.file(af,encodeWav(src.audio));
     vids.push({id:src.id,name:src.name,type:src.type,slip:src.slip||0,video:vf,audio:af,mime:src.file.type||''});}
   z.file('session.json',JSON.stringify({app:'VBM-16',kind:'session',version:2,name:$('sessName').value,saved:new Date().toISOString(),state:stateJSON(),pads:meta,videos:vids}));
-  const blob=await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}});
+  let blob;try{blob=await makeZip(ents,(k,n)=>toast('Packing session… '+Math.round(k/n*100)+'%',0));}catch(e){toast('This session is too big for one file. Turn INCLUDE VIDEOS off and save again.',4200);return;}
   await saveFile(safe($('sessName').value)+'.vbm16.zip',blob);
 }
 async function saveSamples(){
-  if(!window.JSZip){toast('Could not load the zip tool.',3000);return;}
   if(!hasPads()){toast('No pads to save yet.');return;}
-  toast('Packing samples…',0);const z=new JSZip();
-  for(let i=0;i<NP;i++){const p=pads[i];if(!p)continue;const r=await padRecord(p);z.file(nn(i)+'-'+safe(p.name||p.cat)+'.wav',r.wav);}
-  await saveFile(safe($('sessName').value)+'-samples.zip',await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:3}}));
+  toast('Packing samples…',0);const ents=[];
+  for(let i=0;i<NP;i++){const p=pads[i];if(!p)continue;const r=await padRecord(p);ents.push({name:nn(i)+'-'+safe(p.name||p.cat)+'.wav',data:r.wav});}
+  await saveFile(safe($('sessName').value)+'-samples.zip',await makeZip(ents));
 }
 async function restoreSource(file,wavAB,vm){
   const url=URL.createObjectURL(file),v=document.createElement('video');
@@ -3134,9 +3162,9 @@ async function openFile(file){
       else toast('That file is not a VBM-16 file.');
       return;
     }
-    if(!window.JSZip){toast('Could not load the zip tool.',3000);return;}
     toast('Opening…',0);
-    const z=await JSZip.loadAsync(file),sj=z.file('session.json');
+    let z;try{z=await openZip(file);}catch(e){toast(e&&e.message==='nozip'?'Could not load the zip tool. Check your connection and try again.':'That file could not be opened.',3200);return;}
+    const sj=z.file('session.json');
     if(sj){
       const d=JSON.parse(await sj.async('string'));pushUndo();
       const np=Array(NP).fill(null);
@@ -3285,6 +3313,8 @@ $('fSamp').onchange=async e=>{const fs=[...e.target.files];e.target.value='';$('
   const zip=fs.find(f=>/\.zip$/i.test(f.name));if(zip){openFile(zip);return;}
   fs.sort((a,b)=>a.name.localeCompare(b.name));await loadSampleList(fs.map(f=>({name:f.name,blob:f})));};
 $('sessName').addEventListener('pointerdown',e=>e.stopPropagation());
+/* the first tap selects the whole name, so typing replaces it instead of adding to the end */
+$('sessName').addEventListener('focus',e=>{const t=e.target;setTimeout(()=>{try{t.setSelectionRange(0,t.value.length);}catch(x){t.select();}},0);});
 
 /* ---------- export ---------- */
 let downloads=null,lastBlob=null,lastName='';
