@@ -283,6 +283,8 @@ body.wide #vidBlock{position:sticky;top:0;margin-top:0;padding-top:0}
 .vsl .fl{position:absolute;left:0;right:0;bottom:0;border-radius:0 0 12px 12px}
 .vsl .tp{position:absolute;left:6px;right:6px;height:4px;border-radius:2px;background:#fff;box-shadow:0 0 4px rgba(0,0,0,.4)}
 .vsl output{font-variant-numeric:tabular-nums}
+/* the pad number sits inside the bottom of its slider */
+.vsl .pn{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:14px;pointer-events:none}
 #velDone{width:100%}
 #snV{letter-spacing:0;line-height:1.15;padding:2px 6px;word-spacing:-1px}
 .seg button.on{background:var(--water);color:var(--ink)}
@@ -624,7 +626,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.0</div>
+    <div class="ver">VBM-16 · VERSION 0.6.1</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2268,8 +2270,8 @@ function openVel(gi){const row=S.patterns[editPat][selTrack],evs=cellEvs(row[gi]
   $('velTitle').textContent='VELOCITY · '+TL[selTrack]+' STEP '+(gi%16+1)+(tbars(editPat,selTrack)>1?' BAR '+(Math.floor(gi/16)+1):'');
   const box=$('velSl');box.innerHTML='';pushUndo();
   evs.forEach((ev,k)=>{const p=pads[ev.pad],c0=p?CATS[p.cat].c:COL.air,col=c0===COL.ink?COL.air:c0,w=document.createElement('div');w.className='vsl';
-    w.innerHTML='<output></output><div class="tr"><div class="fl"></div><div class="tp"></div></div><span>'+(Math.floor(ev.pad/16)===bank?String(ev.pad%16+1):padLabel(ev.pad))+'</span>';
-    const tr=w.querySelector('.tr'),fl=w.querySelector('.fl'),tp=w.querySelector('.tp'),out=w.querySelector('output');fl.style.background=col;
+    w.innerHTML='<output></output><div class="tr"><div class="fl"></div><div class="tp"></div><b class="pn">'+(Math.floor(ev.pad/16)===bank?String(ev.pad%16+1):padLabel(ev.pad))+'</b></div>';
+    const tr=w.querySelector('.tr'),fl=w.querySelector('.fl'),tp=w.querySelector('.tp'),out=w.querySelector('output'),pn=w.querySelector('.pn');fl.style.background=col;pn.style.color=lightCol(col)?COL.ink:'#fff';
     const show=()=>{const v=ev.v==null?100:ev.v;fl.style.height=v+'%';tp.style.bottom='calc('+v+'% - 2px)';out.textContent=v;};
     const setY=y=>{const r=tr.getBoundingClientRect();let v=Math.round((1-(y-r.top)/r.height)*100);v=Math.max(1,Math.min(100,v));if(v>=100)delete ev.v;else ev.v=v;show();renderSteps();};
     tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{tr.setPointerCapture(e.pointerId);}catch(_){}setY(e.clientY);
