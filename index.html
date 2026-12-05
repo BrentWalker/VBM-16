@@ -116,7 +116,10 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .steps button.beat{box-shadow:inset 0 0 0 1px rgba(173,207,222,.35)}
 .chordRow button{padding:8px 0;font-size:10px}
 /* a picked step: a fine dashed ring that follows the rounded corners */
-.steps button.sel::before{content:"";position:absolute;inset:3px;border:1.5px dashed rgba(255,255,255,.9);border-radius:4px;pointer-events:none}
+/* the step tools share one ring style, each in its own color: NUDGE air, V water, eraser fire */
+.steps button.sel::before,#secSeq.vMode .steps button::before,#secSeq.eMode .steps button::before{content:"";position:absolute;inset:3px;border:1.5px dashed var(--air);border-radius:4px;pointer-events:none;opacity:.9}
+#secSeq.vMode .steps button::before{border-color:var(--water)}
+#secSeq.eMode .steps button::before{border-color:var(--fire)}
 .steps button.nl{box-shadow:inset 3px 0 0 var(--ink)}
 .steps button.nr{box-shadow:inset -3px 0 0 var(--ink)}
 .steps button.ph{outline:2px solid var(--w);outline-offset:-2px}
@@ -280,10 +283,10 @@ body.wide #vidBlock{position:sticky;top:0;margin-top:0;padding-top:0}
 .nudW #snAll.on{background:var(--air);color:var(--ink)}
 .modeW .smode{flex:1 1 0;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
 .slip .smode svg{width:18px;height:18px}
-.modeW .smode.on{background:var(--air);color:var(--ink)}
+.modeW #snVel.on{background:var(--water)!important;color:var(--ink)!important}
+.modeW #snErase.on{background:var(--fire)!important;color:var(--ink)!important}
 .nudW #snV.pick{position:relative}
-.nudW #snV.pick::before{content:"";position:absolute;inset:4px;border:1.5px dashed rgba(255,255,255,.9);border-radius:6px;pointer-events:none}
-#secSeq.vMode .steps button::before,#secSeq.eMode .steps button::before{content:"";position:absolute;inset:3px;border:1px dashed rgba(173,207,222,.3);border-radius:4px;pointer-events:none}
+.nudW #snV.pick::before{content:"";position:absolute;inset:4px;border:1.5px dashed var(--air);border-radius:6px;pointer-events:none}
 /* a step played softer shows a short bar along its bottom */
 .steps button.vl::after{content:"";position:absolute;left:4px;bottom:3px;height:3px;width:calc((100% - 8px) * var(--v));border-radius:2px;background:currentColor;opacity:.75}
 .steps button{position:relative}
@@ -636,7 +639,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.5</div>
+    <div class="ver">VBM-16 · VERSION 0.6.6</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
