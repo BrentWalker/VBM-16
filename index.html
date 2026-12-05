@@ -204,10 +204,10 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 #ptWave{border-radius:4px 4px 10px 10px}
 #ptWave.held{box-shadow:0 0 0 2px var(--fire)}
 .lpRow{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:5px}
-.lpRow:last-child{grid-template-columns:repeat(3,1fr) 32px}
+.lpRow:last-child #lpDiv{grid-column:3}
+.lpRow:last-child #pTight{grid-column:5}
 .lpRow button{height:34px;padding:0;font-size:11px;display:flex;align-items:center;justify-content:center}
 .lpRow .lpStep{font-size:9px;letter-spacing:.06em}
-#lpLock.on{background:var(--water);color:var(--ink)}
 #pickG{display:grid;gap:6px;margin:10px 0}
 #pickG button{height:40px;font-size:11px}
 #secPads .est{margin:0 0 8px}
@@ -504,7 +504,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div id="tdWaveW"><canvas id="ptWave"></canvas><canvas id="ptHead"></canvas></div>
     <div id="lpCtl">
       <div class="lpRow"><button id="lnA"></button><button id="lnB"></button><button id="lnStep" class="lpStep">1 FR</button><button id="lnC"></button><button id="lnD"></button></div>
-      <div class="lpRow"><button id="lpLock">LOCK</button><button id="lpBars">BARS</button><button id="lpSplit">SPLIT</button><button id="pTight" aria-label="Show fewer controls"></button></div>
+      <div class="lpRow"><button id="lpDiv" class="lpStep" aria-label="Divisions">÷ 4</button><button id="pTight" aria-label="Show fewer controls"></button></div>
     </div>
     <div class="trimBar"><span id="ptInfo"></span></div>
     <div class="ctl"><label>PITCH</label><input type="range" id="pPitch" min="-12" max="12" step="1" value="0"><output id="oPitch">0</output></div>
@@ -639,7 +639,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.7</div>
+    <div class="ver">VBM-16 · VERSION 0.6.8</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2724,7 +2724,8 @@ function drawTrim(){
   g.font='800 '+(10*dpr)+'px ui-monospace,Menlo,monospace';g.textAlign='center';g.fillStyle='#fff';g.fillText('S',x0+fw/2,top+15*dpr);g.fillStyle=COL.ink;g.fillText('L',x1-fw/2,H-12*dpr-fh+15*dpr);
   /* readouts on the wave */
   const py=top+3*dpr;pill(g,fw+6*dpr,py,'S '+fmtT(t.s),SCOL,'l',dpr);pill(g,W/2,py+16*dpr,(t.e-t.s).toFixed(4)+'s · '+barsTxt(t.e-t.s),'#fff','c',dpr);pill(g,W-3*dpr,py,fmtT(t.e)+' L',LCOL,'r',dpr);
-  if(UI.tLock){g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x0,top,x1-x0,3*dpr);}
+  /* faint guide lines where the loop will be cut by the division button */
+  {const n=tDiv();g.fillStyle='rgba(49,48,67,.6)';for(let k=1;k<n;k++){const xk=X(t.s+(t.e-t.s)*k/n);if(xk>x0+2&&xk<x1-2)for(let y=top+26*dpr;y<H-14*dpr;y+=7*dpr)g.fillRect(Math.round(xk)-Math.round(dpr/2),y,Math.max(1,Math.round(dpr)),4*dpr);}}
 }
 /* playhead: a white line runs across the loop while the pad sounds */
 let headOn=false;
@@ -2740,32 +2741,28 @@ function padHead(){const c=$('ptHead');if(!c)return;
 function setView(v0,v1){const t=trim;if(!t)return;const lo=vLo(),hi=vHi(),sp=Math.max(Math.min(hi-lo,0.002),Math.min(hi-lo,v1-v0));t.v0=Math.max(lo,Math.min(hi-sp,v0));t.v1=t.v0+sp;tview={pad:t.pad,v0:t.v0,v1:t.v1};drawTrim();}
 function setSpan(sp,c,fx){fx=fx==null?0.5:fx;setView(c-fx*sp,c-fx*sp+sp);}
 /* move the loop: keeps it inside the sound and at least 20 ms long */
-function setLoop(s,e){const D=dEnd();if(UI.tLock){const L=trim.e-trim.s;s=Math.max(0,Math.min(D-L,s));e=s+L;}else{s=Math.max(0,Math.min(s,e-0.02));e=Math.min(D,Math.max(e,s+0.02));}trim.s=s;trim.e=e;drawTrim();}
+function setLoop(s,e){const D=dEnd();s=Math.max(0,Math.min(s,e-0.02));e=Math.min(D,Math.max(e,s+0.02));trim.s=s;trim.e=e;drawTrim();}
 /* nudge row */
-function renderLoopCtl(){const L=!!UI.tLock;
-  $('lnA').innerHTML=L?'÷2':CHEV(-1);$('lnB').innerHTML=L?CHEV(-1):CHEV(1);$('lnC').innerHTML=L?CHEV(1):CHEV(-1);$('lnD').innerHTML=L?'×2':CHEV(1);
-  $('lnA').style.color=L?'':SCOL;$('lnB').style.color=L?'':SCOL;$('lnC').style.color=L?'':LCOL;$('lnD').style.color=L?'':LCOL;
-  $('lnStep').textContent=STEPS[UI.tStep||0][1];$('lpLock').classList.toggle('on',L);$('lpLock').textContent=L?'LOCKED':'LOCK';}
+/* the division button: how many equal pieces a split makes */
+const DIVS=[2,4,6,8],tDiv=()=>DIVS.includes(UI.tDiv)?UI.tDiv:4;
+function renderLoopCtl(){
+  $('lnA').innerHTML=CHEV(-1);$('lnB').innerHTML=CHEV(1);$('lnC').innerHTML=CHEV(-1);$('lnD').innerHTML=CHEV(1);
+  $('lnA').style.color=SCOL;$('lnB').style.color=SCOL;$('lnC').style.color=LCOL;$('lnD').style.color=LCOL;
+  $('lnStep').textContent=STEPS[UI.tStep||0][1];$('lpDiv').textContent='÷ '+tDiv();}
 const CHEV=d=>'<svg width="10" height="12" viewBox="0 0 10 12"><path d="'+(d<0?'M7.5 1.5 3 6l4.5 4.5':'M2.5 1.5 7 6l-4.5 4.5')+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function loopNudge(btn){if(!trim)return;const st=STEPS[UI.tStep||0][0],L=!!UI.tLock;
-  if(L){const len=trim.e-trim.s;
-    if(btn==='A'){const nl=len/2;if(nl>=0.02){UI.tLock=false;setLoop(trim.s,trim.s+nl);UI.tLock=true;}}
-    else if(btn==='D'){const nl=Math.min(dEnd()-trim.s,len*2);UI.tLock=false;setLoop(trim.s,trim.s+nl);UI.tLock=true;}
-    else setLoop(trim.s+(btn==='B'?-st:st),0);}
-  else{if(btn==='A')setLoop(trim.s-st,trim.e);else if(btn==='B')setLoop(trim.s+st,trim.e);else if(btn==='C')setLoop(trim.s,trim.e-st);else setLoop(trim.s,trim.e+st);}
+function loopNudge(btn){if(!trim)return;const st=STEPS[UI.tStep||0][0];
+  if(btn==='A')setLoop(trim.s-st,trim.e);else if(btn==='B')setLoop(trim.s+st,trim.e);else if(btn==='C')setLoop(trim.s,trim.e-st);else setLoop(trim.s,trim.e+st);
   keepInView();commitSoon();}
 function keepInView(){const t=trim,sp=t.v1-t.v0;if(t.s<t.v0||t.e>t.v1){if(t.e-t.s<sp*0.9){const c=(t.s+t.e)/2;setView(c-sp/2,c+sp/2);}}}
 ['A','B','C','D'].forEach(k=>{const b=$('ln'+k);let tm=null,n=0;const stop=()=>{clearTimeout(tm);tm=null;};
   b.addEventListener('pointerdown',e=>{e.preventDefault();n=0;const go=()=>{loopNudge(k);n++;tm=setTimeout(go,Math.max(35,320*Math.pow(0.82,n)));};go();});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop));});
 $('lnStep').onclick=()=>{UI.tStep=((UI.tStep||0)+1)%STEPS.length;saveUI();renderLoopCtl();};
-$('lpLock').onclick=()=>{UI.tLock=!UI.tLock;saveUI();renderLoopCtl();drawTrim();};
+$('lpDiv').onclick=()=>{UI.tDiv=DIVS[(DIVS.indexOf(tDiv())+1)%DIVS.length];saveUI();renderLoopCtl();drawTrim();};
 /* BARS: set the loop to a number of bars at VBM's tempo */
-$('lpBars').onclick=()=>{if(!trim)return;openPick('LOOP LENGTH',[1,2,4,8,16,32].map(n=>[n+(n>1?' BARS':' BAR'),()=>{const was=UI.tLock;UI.tLock=false;setLoop(trim.s,trim.s+n*barDur());UI.tLock=was;keepInView();commitSoon();}]));};
-$('lpSplit').onclick=()=>openSplit();
 /* SPLIT: the loop cut into equal chops on this pad and the ones after it, into the next bank if needed */
-function openSplit(){if(!trim)return;const i=trim.pad;
-  openPick('SPLIT THE LOOP ONTO PADS',[2,4,8,16].map(n=>{const last=Math.min(NP-1,i+n-1);return [n+' CHOPS · '+padLabel(i)+' TO '+padLabel(last),()=>splitLoop(n)];}));}
+function openSplit(){if(!trim)return;const i=trim.pad,n=tDiv(),last=Math.min(NP-1,i+n-1);
+  openPick('SPLIT THE LOOP',[['SPLIT INTO '+n+' · PADS '+padLabel(i)+' TO '+padLabel(last),()=>splitLoop(n)]]);}
 async function splitLoop(n){if(!trim||edBusy)return;trimCommit();const t=trim;if(!t)return;
   const a=t.s,b=t.e,L=(b-a)/n,src=t.src,base=pads[t.pad];edBusy=true;pushUndo();let made=0;
   try{for(let q=0;q<n;q++){const k=t.pad+q;if(k>=NP)break;
@@ -2793,9 +2790,8 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
     if(y<OV)mode='ov';
     else if(x<24&&trim.s<trim.v0)mode='s';
     else if(x>r.width-24&&trim.e>trim.v1)mode='e';
-    else if(UI.tLock&&(Math.abs(x-px(trim.s))<24||Math.abs(x-px(trim.e))<24)){toast('LOCKED keeps the length. Tap LOCKED to move one end, or hold inside the loop to slide it.',2600);}
-    else if(!UI.tLock&&Math.abs(x-px(trim.s))<24&&Math.abs(x-px(trim.s))<=Math.abs(x-px(trim.e)))mode='s';
-    else if(!UI.tLock&&Math.abs(x-px(trim.e))<24)mode='e';
+    else if(Math.abs(x-px(trim.s))<24&&Math.abs(x-px(trim.s))<=Math.abs(x-px(trim.e)))mode='s';
+    else if(Math.abs(x-px(trim.e))<24)mode='e';
     if((mode==='s'||mode==='e')&&(x<24||x>r.width-24))try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}
     const inLoop=t>=trim.s&&t<=trim.e;
     dr={mode,inLoop,x:e.clientX,y:e.clientY,r,moved:false,s0:trim.s,e0:trim.e,v0:trim.v0,v1:trim.v1,t0:t,held:false};
@@ -2809,9 +2805,9 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
     if(dr.mode==='s'||dr.mode==='e'){
       /* one line follows the finger, the other stays put; LOCK keeps the new length afterwards */
       /* the lines can cross: whichever is on the left is the start, whichever is on the right is the end */
-      const was=UI.tLock;UI.tLock=false;const tt=Math.max(0,Math.min(D,t)),other=dr.mode==='s'?trim.e:trim.s;
+      const tt=Math.max(0,Math.min(D,t)),other=dr.mode==='s'?trim.e:trim.s;
       if(dr.mode==='s'&&tt>other)dr.mode='e';else if(dr.mode==='e'&&tt<other)dr.mode='s';
-      if(dr.mode==='s')setLoop(Math.max(0,Math.min(tt,other-0.02)),other);else setLoop(other,Math.min(D,Math.max(tt,other+0.02)));UI.tLock=was;
+      if(dr.mode==='s')setLoop(Math.max(0,Math.min(tt,other-0.02)),other);else setLoop(other,Math.min(D,Math.max(tt,other+0.02)));
       const lo=vLo(),hi=vHi(),edge=sp*0.04,xx=dr.mode==='s'?trim.s:trim.e;
       if(xx<trim.v0+edge&&trim.v0>lo){setView(trim.v0-sp*0.02,trim.v1-sp*0.02);}else if(xx>trim.v1-edge&&trim.v1<hi){setView(trim.v0+sp*0.02,trim.v1+sp*0.02);}
       return;}
