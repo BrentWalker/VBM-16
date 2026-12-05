@@ -301,7 +301,6 @@ body.wide #vidBlock{position:sticky;top:0;margin-top:0;padding-top:0}
 /* the pad number sits inside the bottom of its slider */
 .vsl .pn{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:14px;pointer-events:none}
 #velDone{width:100%}
-#snV{letter-spacing:0;line-height:1.15;padding:2px 6px;word-spacing:-1px}
 .seg button.on{background:var(--water);color:var(--ink)}
 #pChoke button{flex:1;padding:8px 0;font-size:11px}
 .sub{font-size:10px;opacity:.6;margin-top:4px}
@@ -641,7 +640,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.11</div>
+    <div class="ver">VBM-16 · VERSION 0.6.12</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2693,8 +2692,6 @@ function playTrim(){if(!trim||!pads[trim.pad])return;initAudio();const i=trim.pa
   clearTimeout(commitT);commitT=null;trimCommit();
   if(pads[i])playHit(i,[0],0,null);}
 let commitT=null;function commitSoon(){clearTimeout(commitT);commitT=setTimeout(()=>{commitT=null;trimCommit();},550);}
-const fmtT=x=>{const m=Math.floor(Math.max(0,x)/60),s=Math.max(0,x)-m*60;return m+':'+(s<10?'0':'')+s.toFixed(4);};
-function barsTxt(len){const b=len/barDur();if(b<0.95)return (b*4).toFixed(b*4<10?2:1).replace(/\.?0+$/,'')+' beats';const r=Math.round(b);return (Math.abs(b-r)<0.04?r:b.toFixed(2))+' bar'+(Math.abs(b-1)<0.04?'':'s');}
 function waveCols(g,t,v0,v1,y0,h,W,colIn,colOut,a,b){
   const buf=t.src?t.src.audio:t.p.buf,sr=buf.sampleRate,d=t.src?t.src.mono:buf.getChannelData(0),nrm=t.src?(t.src.norm||1):1,P=t.src&&t.src.peaks,span=v1-v0,mid=y0+h/2;
   for(let x=0;x<W;x++){const ta=v0+x/W*span,i0=Math.floor(ta*sr),i1=Math.floor((v0+(x+1)/W*span)*sr);let lo=0,hi=0;
