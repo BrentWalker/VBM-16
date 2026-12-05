@@ -266,12 +266,14 @@ body.wide #vidBlock{position:sticky;top:0;margin-top:0;padding-top:0}
 #secSeq .slip button{height:38px}
 .slip .val{flex:2;background:var(--purple);font-size:10px}
 /* NUDGE with ALL on its end, like M on a track button */
-.nudW{flex:2.6;display:flex;border-radius:10px;overflow:hidden;min-width:0}
-.nudW #snV{flex:1;border-radius:0;min-width:0}
-.nudW #snAll{flex:0 0 34px;border-radius:0;font-size:9px;background:#424C60;border-left:1px solid rgba(173,207,222,.15)}
+.nudW{flex:107 1 0;display:flex;border-radius:10px;overflow:hidden;min-width:0}
+.nudW #snV{flex:42 1 0;border-radius:0;min-width:0;padding:0 2px!important;font-size:9px}
+.nudW #snAll{flex:65 1 0;border-radius:0;font-size:10px;background:#424C60;border-left:1px solid rgba(173,207,222,.15)}
 .nudW #snAll.on{background:var(--air);color:var(--ink);font-weight:800}
-.slip .smode{flex:0 0 40px;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.slip .smode{flex:65 1 0;min-width:0;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
 .slip .smode svg{width:18px;height:18px}
+/* nudge row widths: arrows 42, NUDGE 42, ALL V and eraser share the rest evenly */
+#snM1,#snP1{flex:42 1 0!important;min-width:0}
 .slip .smode.on{background:var(--air);color:var(--ink)}
 #secSeq.vMode .steps button,#secSeq.eMode .steps button{outline:1px dashed rgba(173,207,222,.35);outline-offset:-3px}
 /* a step played softer shows a short bar along its bottom */
@@ -626,7 +628,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.1</div>
+    <div class="ver">VBM-16 · VERSION 0.6.2</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2253,11 +2255,11 @@ function nudge(d){
 function renderNudge(){
   const row=S.patterns[editPat][selTrack];$('snAll').classList.toggle('on',nudgeAll);
   let n=null;
-  if(nudgeAll){const evs=row.slice(0,tlen(editPat,selTrack)).filter(Boolean).map(c=>cellEvs(c)[0]);n=evs.length?(evs[0].n||0):0;$('snV').textContent=evs.length?'ALL '+TL[selTrack]+' '+nudgeTxt(n):'NO STEPS ON '+TL[selTrack];return;}
-  if(selStep>=0&&row[selStep]){n=cellEvs(row[selStep])[0].n||0;$('snV').textContent='STEP '+(selStep%16+1)+(tbars(editPat,selTrack)>1?' BAR '+(Math.floor(selStep/16)+1):'')+' '+nudgeTxt(n);}
+  if(nudgeAll){const evs=row.slice(0,tlen(editPat,selTrack)).filter(Boolean).map(c=>cellEvs(c)[0]);n=evs.length?(evs[0].n||0):0;$('snV').textContent=evs.length?nudgeTxt(n):'NUDGE';return;}
+  if(selStep>=0&&row[selStep]){n=cellEvs(row[selStep])[0].n||0;$('snV').textContent=nudgeTxt(n);}
   else $('snV').textContent='NUDGE';
 }
-function nudgeTxt(n){const t=Math.round(n/NUD),ms=Math.round(n*stepDur()*1000);return (t>0?'+':'')+t+'/24 '+(ms>0?'+':'')+ms+'ms';}
+function nudgeTxt(n){const t=Math.round(n/NUD);return (t>0?'+':'')+t+'/24';}
 let lastStepTap={gi:-1,t:0};
 /* V: tap a step to set how hard each of its sounds hits. ERASER: tap a step to take off its sounds, the last one added first */
 let stepMode=null;
@@ -3103,7 +3105,7 @@ async function padFromRecord(rec){
   if(!frames.length)frames.push(demoFrame(rec.meta.cat in CATS?rec.meta.cat:'TONE',(rec.meta.name||'PAD').slice(0,10),0,0));
   const len=buf.duration,m=rec.meta;rec.meta.len=len;
   const p={buf,rbuf:reverseOf(buf),cat:m.cat||'TONE',name:m.name||undefined,len,start:m.start||0,slip:m.slip||0,srcId:null,srcName:m.srcName,srcKey:m.srcKey||null,frames,fps:frames.length/len,thumb:thumbOf(frames[0],0.6)};
-  recCache.set(p,rec);return p;
+  return p;/* not cached: its blobs can point into an opened file or the phone's storage, which iPhone may stop letting us read later */
 }
 function stateJSON(){return {bpm:S.bpm,swing:S.swing,format:S.format,trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,tv:S.tv,duckBy:S.duckBy,duckCfg:S.duckCfg,mst:S.mst,bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patterns:S.patterns,patLen:S.patLen,trkLen:S.trkLen,skip:S.skip,chain:S.chain,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze};}
 function applyState(st){
@@ -3144,22 +3146,28 @@ async function crcOf(blob){let c=0xFFFFFFFF;const CH=4<<20;
   return (c^0xFFFFFFFF)>>>0;}
 async function makeZip(entries,onStep){
   const parts=[],cd=[],te=new TextEncoder();let off=0,i=0;
-  for(const e of entries){const name=te.encode(e.name),data=e.data instanceof Blob?e.data:new Blob([e.data]),crc=await crcOf(data),sz=data.size;
+  const skipped=[];
+  for(const e of entries){let data=e.data instanceof Blob?e.data:new Blob([e.data]),crc;
+    try{crc=await crcOf(data);}
+    catch(err){/* this piece can no longer be read (iPhone): make it again from what is in memory, or leave it out */
+      if(e.remake){data=await e.remake();crc=await crcOf(data);}else if(e.optional){skipped.push(e.name);i++;if(onStep)onStep(i,entries.length);continue;}else throw err;}
+    const name=te.encode(e.name),sz=data.size;
     if(off+sz>0xFFFFFFF0)throw new Error('too big');
     const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,name.length,true);
     parts.push(h.buffer,name,data);
     const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
-    cd.push(c.buffer,name);off+=30+name.length+sz;if(onStep)onStep(++i,entries.length);}
+    cd.push(c.buffer,name);off+=30+name.length+sz;i++;if(onStep)onStep(i,entries.length);}
   const cdSize=cd.reduce((a,b)=>a+b.byteLength,0),z=new DataView(new ArrayBuffer(22));
-  z.setUint32(0,0x06054b50,true);z.setUint16(8,entries.length,true);z.setUint16(10,entries.length,true);z.setUint32(12,cdSize,true);z.setUint32(16,off,true);
-  return new Blob([...parts,...cd,z.buffer],{type:'application/zip'});}
+  z.setUint32(0,0x06054b50,true);z.setUint16(8,i-skipped.length,true);z.setUint16(10,i-skipped.length,true);z.setUint32(12,cdSize,true);z.setUint32(16,off,true);
+  const out=new Blob([...parts,...cd,z.buffer],{type:'application/zip'});out.skipped=skipped;return out;}
 /* opening: read the list at the end of the file, then take each stored file as a slice (no copy). Zips with packed files go to JSZip */
 async function openZip(file){
   const tail=Math.min(file.size,65557),tb=new DataView(await file.slice(file.size-tail).arrayBuffer());let e=-1;
   for(let i=tail-22;i>=0;i--)if(tb.getUint32(i,true)===0x06054b50){e=i;break;}
   if(e<0)throw new Error('not a zip');
   const n=tb.getUint16(e+10,true),cs=tb.getUint32(e+12,true),co=tb.getUint32(e+16,true),cdv=new DataView(await file.slice(co,co+cs).arrayBuffer()),td=new TextDecoder(),map=new Map();let p=0,packed=false;
-  for(let k=0;k<n;k++){const m=cdv.getUint16(p+10,true),sz=cdv.getUint32(p+20,true),nl=cdv.getUint16(p+28,true),xl=cdv.getUint16(p+30,true),cl=cdv.getUint16(p+32,true),lo=cdv.getUint32(p+42,true);
+  /* walk the whole list by its size, not its count (samples zips from 0.5.20 wrote a count of 0) */
+  for(let k=0;p+46<=cs&&cdv.getUint32(p,true)===0x02014b50;k++){const m=cdv.getUint16(p+10,true),sz=cdv.getUint32(p+20,true),nl=cdv.getUint16(p+28,true),xl=cdv.getUint16(p+30,true),cl=cdv.getUint16(p+32,true),lo=cdv.getUint32(p+42,true);
     const name=td.decode(new Uint8Array(cdv.buffer,p+46,nl));if(m!==0)packed=true;map.set(name,{lo,sz});p+=46+nl+xl+cl;}
   if(packed){if(!window.JSZip)throw new Error('nozip');return JSZip.loadAsync(file);}
   const get=async f=>{const h=new DataView(await file.slice(f.lo,f.lo+30).arrayBuffer()),st=f.lo+30+h.getUint16(26,true)+h.getUint16(28,true);return file.slice(st,st+f.sz);};
@@ -3167,10 +3175,10 @@ async function openZip(file){
     forEach:cb=>map.forEach((f,name)=>cb(name,{name,dir:name.endsWith('/'),async:async type=>{const b=await get(f);return type==='string'?b.text():type==='arraybuffer'?b.arrayBuffer():b;}}))};}
 async function saveSession(){
   if(playing)stop();toast('Packing session…',0);
-  const ents=[],meta=[];const z={file:(name,data)=>ents.push({name,data})};
+  const ents=[],meta=[];const z={file:(name,data,x)=>ents.push({name,data,...(x||{})})};
   for(let i=0;i<NP;i++){const p=pads[i];if(!p){meta.push(null);continue;}
     const r=await padRecord(p),f='samples/'+nn(i)+'-'+safe(p.name||p.cat)+'.wav';
-    z.file(f,r.wav);r.frames.forEach((b,k)=>{if(b)z.file('frames/'+nn(i)+'/'+String(k).padStart(3,'0')+'.jpg',b);});
+    z.file(f,r.wav,{remake:async()=>encodeWav(p.buf)});r.frames.forEach((b,k)=>{if(b)z.file('frames/'+nn(i)+'/'+String(k).padStart(3,'0')+'.jpg',b,{remake:()=>toBlob(p.frames[k])});});
     meta.push({...r.meta,srcRef:p.srcId,wav:f,frames:r.frames.length,fdir:'frames/'+nn(i)});
   }
   /* full videos (on by default): the original file plus its sound as WAV, so it opens again on any phone without re-listening */
@@ -3178,17 +3186,19 @@ async function saveSession(){
   if(UI.inclVids!==false)for(const src of sources){if(!src.file||!src.audio)continue;
     toast('Packing session… video '+src.name,0);
     const ext=((src.file.name||'').match(/\.(\w+)$/)||[,'mp4'])[1].toLowerCase(),vf='videos/'+src.id+'.'+ext,af='videos/'+src.id+'-audio.wav';
-    z.file(vf,src.file);z.file(af,encodeWav(src.audio));
+    z.file(vf,src.file,{optional:true});z.file(af,encodeWav(src.audio));
     vids.push({id:src.id,name:src.name,type:src.type,slip:src.slip||0,video:vf,audio:af,mime:src.file.type||''});}
   z.file('session.json',JSON.stringify({app:'VBM-16',kind:'session',version:2,name:$('sessName').value,saved:new Date().toISOString(),state:stateJSON(),pads:meta,videos:vids}));
-  let blob;try{blob=await makeZip(ents,(k,n)=>toast('Packing session… '+Math.round(k/n*100)+'%',0));}catch(e){toast('This session is too big for one file. Turn INCLUDE VIDEOS off and save again.',4200);return;}
+  let blob;try{blob=await makeZip(ents,(k,n)=>toast('Packing session… '+Math.round(k/n*100)+'%',0));}
+  catch(e){toast(e&&e.message==='too big'?'This session is too big for one file. Turn INCLUDE VIDEOS off and save again.':'Could not pack the session ('+((e&&(e.name||e.message))||'error')+'). Try again.',4200);return;}
+  if(blob.skipped.length)setTimeout(()=>toast('Saved without '+blob.skipped.length+' video file'+(blob.skipped.length>1?'s':'')+' this phone would not let us read. Pads and sequences are all in.',4200),1600);
   await saveFile(safe($('sessName').value)+'.vbm16.zip',blob);
 }
 async function saveSamples(){
   if(!hasPads()){toast('No pads to save yet.');return;}
   toast('Packing samples…',0);const ents=[];
-  for(let i=0;i<NP;i++){const p=pads[i];if(!p)continue;const r=await padRecord(p);ents.push({name:nn(i)+'-'+safe(p.name||p.cat)+'.wav',data:r.wav});}
-  await saveFile(safe($('sessName').value)+'-samples.zip',await makeZip(ents));
+  for(let i=0;i<NP;i++){const p=pads[i];if(!p)continue;const r=await padRecord(p);ents.push({name:nn(i)+'-'+safe(p.name||p.cat)+'.wav',data:r.wav,remake:async()=>encodeWav(p.buf)});}
+  try{await saveFile(safe($('sessName').value)+'-samples.zip',await makeZip(ents));}catch(e){toast('Could not pack the samples ('+((e&&(e.name||e.message))||'error')+'). Try again.',4200);}
 }
 async function restoreSource(file,wavAB,vm){
   const url=URL.createObjectURL(file),v=document.createElement('video');
@@ -3233,7 +3243,7 @@ async function openFile(file){
           const vz=z.file(vm.video),az=z.file(vm.audio);if(!vz||!az)continue;
           toast('Opening… video '+vm.name,0);
           try{
-            const vb=await vz.async('blob'),file=new File([vb],vm.video.split('/').pop(),{type:vm.mime||'video/mp4'});
+            const vb=new Blob([await vz.async('arraybuffer')]),file=new File([vb],vm.video.split('/').pop(),{type:vm.mime||'video/mp4'});
             const ns=await restoreSource(file,await az.async('arraybuffer'),vm);
             if(ns)pads.forEach((p,i)=>{const m=d.pads[i];if(p&&m&&m.srcRef===vm.id)p.srcId=ns.id;});
           }catch(e){}
