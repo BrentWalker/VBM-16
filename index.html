@@ -640,7 +640,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.12</div>
+    <div class="ver">VBM-16 · VERSION 0.6.13</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -932,7 +932,7 @@ function click(t,accent){
 }
 let clicks=[];
 /* ---------- sequencer ---------- */
-function start(at){
+function start(at){if(tLoopT)trimLoopStop();/* the sequencer takes over: PAD EDIT's selection loop stops */
   initAudio();if(!hasPads())return;
   playing=true;step=0;
   if(chainOn&&S.chain.length){chainPos=0;curPat=S.chain[0];}
@@ -2722,7 +2722,7 @@ function drawTrim(){
   g.fillStyle=LCOL;g.fillRect(x1-dpr,top,2*dpr,WH-12*dpr);g.fillRect(x1-fw,H-12*dpr-fh,fw,fh);
   g.font='800 '+(10*dpr)+'px ui-monospace,Menlo,monospace';g.textAlign='center';g.fillStyle='#fff';g.fillText('S',x0+fw/2,top+15*dpr);g.fillStyle=COL.ink;g.fillText('L',x1-fw/2,H-12*dpr-fh+15*dpr);
   /* faint guide lines where the loop will be cut by the division button */
-  {const n=tDiv();g.fillStyle='rgba(49,48,67,.6)';for(let k=1;k<n;k++){const xk=X(t.s+(t.e-t.s)*k/n);if(xk>x0+2&&xk<x1-2)for(let y=top;y<H;y+=7*dpr)g.fillRect(Math.round(xk)-Math.round(dpr/2),y,Math.max(1,Math.round(dpr)),4*dpr);}}
+  {const n=tDiv();g.fillStyle='rgba(255,255,255,.4)';for(let k=1;k<n;k++){const xk=X(t.s+(t.e-t.s)*k/n);if(xk>x0+2&&xk<x1-2)for(let y=top;y<H;y+=7*dpr)g.fillRect(Math.round(xk)-Math.round(dpr/2),y,Math.max(1,Math.round(dpr)),4*dpr);}}
 }
 /* playhead: a white line runs across the loop while the pad sounds */
 let headOn=false;
