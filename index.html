@@ -265,16 +265,21 @@ body.wide #vidBlock{position:sticky;top:0;margin-top:0;padding-top:0}
 .slip button{padding:0;height:36px;font-size:12px}
 #secSeq .slip button{height:38px}
 .slip .val{flex:2;background:var(--purple);font-size:10px}
-/* NUDGE with ALL on its end, like M on a track button */
-.nudW{flex:107 1 0;display:flex;border-radius:10px;overflow:hidden;min-width:0}
-.nudW #snV{flex:42 1 0;border-radius:0;min-width:0;padding:0 2px!important;font-size:9px}
-.nudW #snAll{flex:65 1 0;border-radius:0;font-size:10px;background:#424C60;border-left:1px solid rgba(173,207,222,.15)}
-.nudW #snAll.on{background:var(--air);color:var(--ink);font-weight:800}
-.slip .smode{flex:65 1 0;min-width:0;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+/* nudge row: one joined strip (early, amount, late, ALL), then the two step tools as their own pair */
+#secSeq .slip{gap:8px}
+.nudW,.modeW{display:flex;border-radius:10px;overflow:hidden;min-width:0;box-shadow:inset 0 0 0 1px rgba(173,207,222,.14)}
+.nudW{flex:184 1 0}.modeW{flex:112 1 0}
+.nudW>button,.modeW>button{border-radius:0!important;min-width:0;background:#424C60}
+.nudW>button+button,.modeW>button+button{border-left:1px solid rgba(49,48,67,.9)}
+#snM1,#snP1{flex:42 1 0;font-size:12px}
+.nudW #snV{flex:52 1 0;background:var(--purple);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 2px!important;line-height:1}
+#snV small{font-size:7px;letter-spacing:.12em;opacity:.7}
+#snV b{font-size:11px;font-weight:700;letter-spacing:0}
+.nudW #snAll{flex:48 1 0;font-size:10px;font-weight:700}
+.nudW #snAll.on{background:var(--air);color:var(--ink)}
+.modeW .smode{flex:1 1 0;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
 .slip .smode svg{width:18px;height:18px}
-/* nudge row widths: arrows 42, NUDGE 42, ALL V and eraser share the rest evenly */
-#snM1,#snP1{flex:42 1 0!important;min-width:0}
-.slip .smode.on{background:var(--air);color:var(--ink)}
+.modeW .smode.on{background:var(--air);color:var(--ink)}
 #secSeq.vMode .steps button,#secSeq.eMode .steps button{outline:1px dashed rgba(173,207,222,.35);outline-offset:-3px}
 /* a step played softer shows a short bar along its bottom */
 .steps button.vl::after{content:"";position:absolute;left:4px;bottom:3px;height:3px;width:calc((100% - 8px) * var(--v));border-radius:2px;background:currentColor;opacity:.75}
@@ -478,7 +483,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="row" id="tracks" style="margin-top:0"></div>
   <div class="pageRow"><button id="bLen">LNGTH 1</button><div class="pages" id="pages"></div><button id="bSeqClr">CLEAR</button></div>
   <div class="steps" id="steps"></div>
-  <div class="row slip"><button id="snM1">◀</button><div class="nudW"><button class="val" id="snV">NUDGE</button><button id="snAll">ALL</button></div><button id="snP1">▶</button><button id="snVel" class="smode">V</button><button id="snErase" class="smode" aria-label="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5l9-9a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L13 20H8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 11l6.5 6.5M8 20h12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></div>
+  <div class="row slip"><div class="nudW"><button id="snM1" aria-label="Nudge early">◀</button><button class="val" id="snV"><small>NUDGE</small><b id="snVv">0/24</b></button><button id="snP1" aria-label="Nudge late">▶</button><button id="snAll">ALL</button></div><div class="modeW"><button id="snVel" class="smode">V</button><button id="snErase" class="smode" aria-label="Eraser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 15.5l9-9a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L13 20H8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 11l6.5 6.5M8 20h12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button></div></div>
   </section>
   <section class="panel tight" id="secPads"><h3>PAD BANKS <span id="bankName">BANK 1</span></h3>
     <div id="est" class="est hidden"><span id="estTxt"></span><div class="bar" id="estBarW"><div id="estBar"></div></div><button id="estBtn" class="hidden">OK</button></div>
@@ -628,7 +633,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.2</div>
+    <div class="ver">VBM-16 · VERSION 0.6.3</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2246,7 +2251,7 @@ function stepPress(b,s){
 function nudge(d){
   const row=S.patterns[editPat][selTrack];
   const targets=nudgeAll?row.map((ev,i)=>ev?i:-1).filter(i=>i>=0&&i<tlen(editPat,selTrack)):(selStep>=0&&row[selStep]?[selStep]:[]);
-  if(!targets.length){$('snV').textContent='NUDGE';return;}
+  if(!targets.length){$('snVv').textContent='0/24';return;}
   pushUndo('nudgeStep');
   targets.forEach(i=>{const evs=cellEvs(row[i]),cur=evs[0].n||0,nn=d===0?0:Math.max(-12,Math.min(12,Math.round(cur/NUD)+d))*NUD;
     evs.forEach(ev=>{if(nn)ev.n=nn;else delete ev.n;});});
@@ -2255,9 +2260,9 @@ function nudge(d){
 function renderNudge(){
   const row=S.patterns[editPat][selTrack];$('snAll').classList.toggle('on',nudgeAll);
   let n=null;
-  if(nudgeAll){const evs=row.slice(0,tlen(editPat,selTrack)).filter(Boolean).map(c=>cellEvs(c)[0]);n=evs.length?(evs[0].n||0):0;$('snV').textContent=evs.length?nudgeTxt(n):'NUDGE';return;}
-  if(selStep>=0&&row[selStep]){n=cellEvs(row[selStep])[0].n||0;$('snV').textContent=nudgeTxt(n);}
-  else $('snV').textContent='NUDGE';
+  if(nudgeAll){const evs=row.slice(0,tlen(editPat,selTrack)).filter(Boolean).map(c=>cellEvs(c)[0]);n=evs.length?(evs[0].n||0):0;$('snVv').textContent=evs.length?nudgeTxt(n):'0/24';return;}
+  if(selStep>=0&&row[selStep]){n=cellEvs(row[selStep])[0].n||0;$('snVv').textContent=nudgeTxt(n);}
+  else $('snVv').textContent='0/24';
 }
 function nudgeTxt(n){const t=Math.round(n/NUD);return (t>0?'+':'')+t+'/24';}
 let lastStepTap={gi:-1,t:0};
