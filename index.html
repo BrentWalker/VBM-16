@@ -640,12 +640,12 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.13</div>
+    <div class="ver">VBM-16 · VERSION 0.6.14</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
     <div class="row"><button id="bSaveSamp">SAVE SAMPLES</button><label class="btn">LOAD SAMPLES<input type="file" id="fSamp" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff,.zip" multiple hidden></label></div>
-    <div class="row"><button id="bNewSess" class="danger">INIT (CLEAR)</button></div>
+    <div class="row"><button id="bPurge">PURGE UNUSED</button><button id="bNewSess" class="danger">INIT (CLEAR)</button></div>
       <div class="row"><button id="swClose">CLOSE</button></div>
   </div>
 </div>
@@ -3008,7 +3008,7 @@ const undoS=[],redoS=[];let lastPush={k:null,t:0};
 function snap(){return {tv:JSON.stringify(S.tv),duck:JSON.stringify(S.duckBy),duckCfg:JSON.stringify(S.duckCfg),pat:JSON.stringify(S.patterns),len:[...S.patLen],tlen:JSON.stringify(S.trkLen),skip:JSON.stringify(S.skip),chain:[...S.chain],
   pp:JSON.stringify({trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze}),
   bass:JSON.stringify({bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patLen:S.patLen}),
-  pads:[...pads],srcs:sources.map(x=>({id:x.id,slip:x.slip||0}))};}
+  pads:[...pads],srcs:sources.map(x=>({id:x.id,slip:x.slip||0})),srcList:[...sources]};}
 function pushUndo(k){
   const n=performance.now();
   if(k&&lastPush.k===k&&n-lastPush.t<900){lastPush.t=n;return;}
@@ -3017,6 +3017,8 @@ function pushUndo(k){
 function restore(x){
   if(x.tv)S.tv=JSON.parse(x.tv);fixTv();if(x.duck)S.duckBy=JSON.parse(x.duck);if(x.duckCfg)S.duckCfg=JSON.parse(x.duckCfg);fixDuck();S.patterns=JSON.parse(x.pat);S.patLen=[...x.len];S.trkLen=x.tlen?JSON.parse(x.tlen):null;fixTrkLen();S.skip=x.skip?JSON.parse(x.skip):Array.from({length:16},()=>[]);S.chain=[...x.chain];Object.assign(S,JSON.parse(x.pp));if(x.bass)Object.assign(S,JSON.parse(x.bass));fixTrackFx();fixBass();for(let t=0;t<5;t++)applyTrackFx(t);
   pads=[...x.pads];pads.forEach(p=>{if(p)p.slipTarget=null;});
+  /* undo brings back videos that PURGE UNUSED took out (it never takes away a video added since) */
+  if(x.srcList)x.srcList.forEach(sc=>{if(!sources.includes(sc)){sources.push(sc);sc.stored=false;try{if(sc.video&&!sc.video.isConnected)$('vHold').appendChild(sc.video);}catch(e){}if(curSrc<0)curSrc=0;}});
   x.srcs.forEach(o=>{const sc=sources.find(y=>y.id===o.id);if(sc)sc.slip=o.slip;});
   if(viewPage>=tbars(editPat,selTrack))viewPage=0;
   $('empty').classList.toggle('hidden',hasPads()||sources.length>0);
@@ -3313,6 +3315,24 @@ function clearEverything(){
   $('sessName').value='My session';
   toast('Everything cleared. Undo brings back pads and patterns (videos need adding again).',3200);
 }
+/* PURGE UNUSED: pads no pattern plays (kept if they duck a track or sit in a mute group), then videos no pad was chopped from */
+function purgeScan(){const used=new Set();
+  S.patterns.forEach(P=>P.forEach(row=>row.forEach(c=>cellEvs(c).forEach(e=>used.add(e.pad)))));
+  (S.duckBy||[]).forEach(a=>(a||[]).forEach(i=>used.add(i)));
+  const padsOut=[];for(let i=0;i<NP;i++)if(pads[i]&&!used.has(i)&&!(S.padChoke[i]>0))padsOut.push(i);
+  const keepSrc=new Set();for(let i=0;i<NP;i++){const p=pads[i];if(!p||padsOut.includes(i))continue;if(p.srcId!=null)keepSrc.add(p.srcId);if(p._pref!=null)keepSrc.add(p._pref);}
+  return {padsOut,srcOut:sources.filter(x=>!keepSrc.has(x.id))};}
+function openPurge(){const {padsOut,srcOut}=purgeScan();
+  if(!padsOut.length&&!srcOut.length){toast('Nothing unused to remove.',1800);return;}
+  const parts=[];if(padsOut.length)parts.push(padsOut.length+' PAD'+(padsOut.length>1?'S':''));if(srcOut.length)parts.push(srcOut.length+' VIDEO'+(srcOut.length>1?'S':''));
+  $('saveWin').classList.add('hidden');openPick('PURGE UNUSED',[['REMOVE '+parts.join(' AND '),doPurge]]);}
+function doPurge(){const {padsOut,srcOut}=purgeScan();if(playing)stop();pushUndo();
+  if(ctx)for(const list of voices)for(const o of list.slice())if(padsOut.includes(o.pad))release(o,ctx.currentTime,0.01);
+  padsOut.forEach(i=>{pads[i]=null;for(const k in PAD_DEF)S[k][i]=PAD_DEF[k];});
+  srcOut.forEach(sc=>{try{if(sc.pv)sc.pv.pause();sc.video.pause();sc.video.remove();}catch(e){}const k=sources.indexOf(sc);if(k>=0)sources.splice(k,1);});
+  curSrc=Math.min(curSrc,sources.length-1);if(curSrc<0&&sources.length)curSrc=0;
+  trim=null;trimLoad(selPad);save();padsChanged();renderAll();
+  toast('Removed '+padsOut.length+' pad'+(padsOut.length===1?'':'s')+(srcOut.length?' and '+srcOut.length+' video'+(srcOut.length>1?'s':''):'')+'. Undo brings them back.',2600);}
 function openInit(){$('saveWin').classList.add('hidden');$('initWin').classList.remove('hidden');}
 const closeInit=()=>$('initWin').classList.add('hidden');
 
@@ -3376,7 +3396,7 @@ $('swClose').onclick=()=>$('saveWin').classList.add('hidden');
 $('saveWin').addEventListener('click',e=>{if(e.target.id==='saveWin')$('saveWin').classList.add('hidden');});
 const renderInclV=()=>{const on=UI.inclVids!==false;$('bInclV').textContent='INCLUDE VIDEOS: '+(on?'ON':'OFF');$('bInclV').classList.toggle('on',on);};
 $('bInclV').onclick=()=>{UI.inclVids=UI.inclVids===false;saveUI();renderInclV();};renderInclV();
-$('bSaveSess').onclick=saveSession;$('bSaveSamp').onclick=saveSamples;$('bNewSess').onclick=openInit;
+$('bSaveSess').onclick=saveSession;$('bSaveSamp').onclick=saveSamples;$('bNewSess').onclick=openInit;$('bPurge').onclick=openPurge;
 $('fOpen').onchange=e=>{const f=e.target.files[0];e.target.value='';$('saveWin').classList.add('hidden');openFile(f);};
 $('fSamp').onchange=async e=>{const fs=[...e.target.files];e.target.value='';$('saveWin').classList.add('hidden');
   const zip=fs.find(f=>/\.zip$/i.test(f.name));if(zip){openFile(zip);return;}
