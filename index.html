@@ -205,6 +205,8 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 #ptWave.held{box-shadow:0 0 0 2px var(--fire)}
 .lpRow{display:grid;grid-template-columns:.8fr .8fr 1.2fr .8fr .8fr 26px;gap:4px;margin-top:5px}
 #lpGoS,#lpZo,#lpZi,#lpGoE{color:var(--air)}
+#lpLoop{padding:0;color:var(--air)}
+#lpLoop.on{background:var(--air)!important;color:var(--ink)!important}
 #lpGoS{color:var(--fire)}#lpGoE{color:var(--water)}
 .lpRow button{height:34px;padding:0;font-size:11px;display:flex;align-items:center;justify-content:center}
 .lpRow .lpStep{font-size:9px;letter-spacing:.06em}
@@ -503,7 +505,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="psec" id="psA"><div class="psh">TRIM &amp; PLAY</div><div class="psb">
     <div id="tdWaveW"><canvas id="ptWave"></canvas><canvas id="ptHead"></canvas></div>
     <div id="lpCtl">
-      <div class="lpRow"><button id="lnA"></button><button id="lnB"></button><button id="lnStep" class="lpStep">1 FR</button><button id="lnC"></button><button id="lnD"></button></div>
+      <div class="lpRow"><button id="lnA"></button><button id="lnB"></button><button id="lnStep" class="lpStep">1 FR</button><button id="lnC"></button><button id="lnD"></button><button id="lpLoop" aria-label="Loop the selection"></button></div>
       <div class="lpRow"><button id="lpGoS" aria-label="Jump to start"></button><button id="lpZo" aria-label="Zoom out"></button><button id="lpDiv" class="lpStep" aria-label="Divisions">÷ 4</button><button id="lpZi" aria-label="Zoom in"></button><button id="lpGoE" aria-label="Jump to end"></button><button id="pTight" aria-label="Show fewer controls"></button></div>
     </div>
     <div class="trimBar"><span id="ptInfo"></span></div>
@@ -639,7 +641,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.10</div>
+    <div class="ver">VBM-16 · VERSION 0.6.11</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2629,7 +2631,7 @@ function dEnd(){return trim?(trim.src?trim.src.dur:trim.p.buf.duration):0;}
 function vLo(){return trim&&!trim.src?-trim.p.buf.duration*0.35:0;}
 function vHi(){return trim?(trim.src?trim.src.dur:trim.p.buf.duration*1.35):0;}
 const barDur=()=>240/S.bpm;
-function trimLoad(i){
+function trimLoad(i){if(tLoopT&&i!==tLoopPad)trimLoopStop();
   const p=pads[i];
   if(trim&&trim.pad===i&&p===trim.p){drawTrim();return;}
   if(trim)trimCommit();
@@ -2679,6 +2681,14 @@ function copySlice(c,b){const old=pads[c.from];if(!old)return;pushUndo();let np;
   toast('Copied the loop to pad '+padLabel(b)+'.',1800);
 }
 /* play the pad as the lines are now: save first if there is an unsaved change */
+/* LOOP: plays the selection over and over while it is on, picking up any change to the lines on the next pass */
+let tLoopT=null,tLoopPad=-1;
+function trimLoopStop(){clearTimeout(tLoopT);tLoopT=null;if(ctx&&tLoopPad>=0)for(const list of voices)for(const o of list.slice())if(o.pad===tLoopPad)release(o,ctx.currentTime,0.01);tLoopPad=-1;$('lpLoop').classList.remove('on');}
+function trimLoopGo(){if(!trim||!pads[trim.pad]){trimLoopStop();return;}const i=trim.pad;
+  if(ctx)for(const list of voices)for(const o of list.slice())if(o.pad===i)release(o,ctx.currentTime,0.006);
+  tLoopPad=i;playTrim();const p=pads[i];if(!p){trimLoopStop();return;}
+  const rate=Math.pow(2,(S.padSemi[i]||0)/12)*(fx.OCT?0.5:1),dur=Math.max(0.05,p.len*((S.padDecay[i]||100)/100)/rate);
+  tLoopT=setTimeout(trimLoopGo,dur*1000);}
 function playTrim(){if(!trim||!pads[trim.pad])return;initAudio();const i=trim.pad;
   clearTimeout(commitT);commitT=null;trimCommit();
   if(pads[i])playHit(i,[0],0,null);}
@@ -2740,7 +2750,7 @@ const ICO_Z=p=>'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stro
 const ICO_J=e=>'<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="'+(e?11:1)+'" y="2" width="2" height="10" rx="1"/><path d="'+(e?'M2.5 2.5 9.5 7l-7 4.5z':'M11.5 2.5 4.5 7l7 4.5z')+'"/></svg>';
 function zoomView(f){const t=trim;if(!t)return;const sp=(t.v1-t.v0)*f,c=(t.s>=t.v0&&t.e<=t.v1)?(t.s+t.e)/2:(t.v0+t.v1)/2;setView(c-sp/2,c+sp/2);}
 function jumpView(end){const t=trim;if(!t)return;const sp=t.v1-t.v0,x=end?t.e:t.s;setView(x-sp/2,x+sp/2);}
-function renderLoopCtl(){$('lpZo').innerHTML=ICO_Z(false);$('lpZi').innerHTML=ICO_Z(true);$('lpGoS').innerHTML=ICO_J(false);$('lpGoE').innerHTML=ICO_J(true);
+function renderLoopCtl(){$('lpLoop').innerHTML='<svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5V7a3 3 0 0 1 3-3h8.5M12 1.5 14.5 4 12 6.5M15 5.5V7a3 3 0 0 1-3 3H3.5M6 12.5 3.5 10 6 7.5"/></svg>';$('lpZo').innerHTML=ICO_Z(false);$('lpZi').innerHTML=ICO_Z(true);$('lpGoS').innerHTML=ICO_J(false);$('lpGoE').innerHTML=ICO_J(true);
   $('lnA').innerHTML=CHEV(-1);$('lnB').innerHTML=CHEV(1);$('lnC').innerHTML=CHEV(-1);$('lnD').innerHTML=CHEV(1);
   $('lnA').style.color=SCOL;$('lnB').style.color=SCOL;$('lnC').style.color=LCOL;$('lnD').style.color=LCOL;
   $('lnStep').textContent=STEPS[UI.tStep||0][1];$('lpDiv').textContent='÷ '+tDiv();}
@@ -2753,6 +2763,7 @@ function keepInView(){const t=trim,sp=t.v1-t.v0;if(t.s<t.v0||t.e>t.v1){if(t.e-t.
   b.addEventListener('pointerdown',e=>{e.preventDefault();n=0;const go=()=>{loopNudge(k);n++;tm=setTimeout(go,Math.max(35,320*Math.pow(0.82,n)));};go();});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,stop));});
 $('lnStep').onclick=()=>{UI.tStep=((UI.tStep||0)+1)%STEPS.length;saveUI();renderLoopCtl();};
+$('lpLoop').onclick=()=>{if(tLoopT){trimLoopStop();return;}$('lpLoop').classList.add('on');trimLoopGo();};
 $('lpZo').onclick=()=>zoomView(2);$('lpZi').onclick=()=>zoomView(0.5);$('lpGoS').onclick=()=>jumpView(false);$('lpGoE').onclick=()=>jumpView(true);
 $('lpDiv').onclick=()=>{UI.tDiv=DIVS[(DIVS.indexOf(tDiv())+1)%DIVS.length];saveUI();renderLoopCtl();drawTrim();};
 /* BARS: set the loop to a number of bars at VBM's tempo */
