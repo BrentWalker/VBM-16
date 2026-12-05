@@ -115,7 +115,7 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .steps .seg.s4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 .steps button.beat{box-shadow:inset 0 0 0 1px rgba(173,207,222,.35)}
 .chordRow button{padding:8px 0;font-size:10px}
-.steps button.sel{outline:2px dashed var(--fire);outline-offset:-3px}
+.steps button.sel{outline:2px dotted #fff;outline-offset:-3px}
 .steps button.nl{box-shadow:inset 3px 0 0 var(--ink)}
 .steps button.nr{box-shadow:inset -3px 0 0 var(--ink)}
 .steps button.ph{outline:2px solid var(--w);outline-offset:-2px}
@@ -280,6 +280,7 @@ body.wide #vidBlock{position:sticky;top:0;margin-top:0;padding-top:0}
 .modeW .smode{flex:1 1 0;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
 .slip .smode svg{width:18px;height:18px}
 .modeW .smode.on{background:var(--air);color:var(--ink)}
+.nudW #snV.pick{outline:2px dotted #fff;outline-offset:-5px}
 #secSeq.vMode .steps button,#secSeq.eMode .steps button{outline:1px dashed rgba(173,207,222,.35);outline-offset:-3px}
 /* a step played softer shows a short bar along its bottom */
 .steps button.vl::after{content:"";position:absolute;left:4px;bottom:3px;height:3px;width:calc((100% - 8px) * var(--v));border-radius:2px;background:currentColor;opacity:.75}
@@ -633,7 +634,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.3</div>
+    <div class="ver">VBM-16 · VERSION 0.6.4</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2146,7 +2147,7 @@ function buildUI(){
   for(let t=0;t<4;t++){
     const w=document.createElement('div');w.className='track';
     const b=document.createElement('button');b.className='tsel';b.textContent=TL[t];b.style.borderBottomColor=TCOL[t];
-    b.onpointerdown=e=>{e.preventDefault();selTrack=t;selStep=-1;renderTracks();renderSteps();if(view==='focus')renderTransport();};
+    b.onpointerdown=e=>{e.preventDefault();selTrack=t;nudSel.clear();renderTracks();renderSteps();if(view==='focus')renderTransport();};
     const m=document.createElement('button');m.className='tmute';m.textContent='M';
     muteBtn(m,t);
     w.append(b,m);$('tracks').append(w);trkEls.push({b,m});
@@ -2240,17 +2241,11 @@ function renderChords(){
   [...row.children].forEach(b=>b.classList.toggle('on',b.dataset.c===chord));
 }
 /* tap a step to place or clear it, hold it to pick it for nudging */
-const NUD=1/24;let selStep=-1,nudgeAll=false;
-function stepPress(b,s){
-  let tm=null,held=false;
-  b.onpointerdown=e=>{e.preventDefault();held=false;clearTimeout(tm);
-    tm=setTimeout(()=>{if(skipEdit>=0)return;held=true;const gi=viewPage*16+s;if(S.patterns[editPat][selTrack][gi]){selStep=gi;try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}renderSteps();}},420);};
-  b.onpointerup=()=>{clearTimeout(tm);if(!held)tapStep(s);};
-  b.onpointercancel=b.onpointerleave=()=>clearTimeout(tm);
-}
+const NUD=1/24;const nudSel=new Set();/* steps picked for nudging while NUDGE is on */
+function stepPress(b,s){b.onpointerdown=e=>e.preventDefault();b.onpointerup=()=>tapStep(s);}
 function nudge(d){
   const row=S.patterns[editPat][selTrack];
-  const targets=nudgeAll?row.map((ev,i)=>ev?i:-1).filter(i=>i>=0&&i<tlen(editPat,selTrack)):(selStep>=0&&row[selStep]?[selStep]:[]);
+  const targets=[...nudSel].filter(i=>row[i]);
   if(!targets.length){$('snVv').textContent='0/24';return;}
   pushUndo('nudgeStep');
   targets.forEach(i=>{const evs=cellEvs(row[i]),cur=evs[0].n||0,nn=d===0?0:Math.max(-12,Math.min(12,Math.round(cur/NUD)+d))*NUD;
@@ -2258,20 +2253,18 @@ function nudge(d){
   save();renderSteps();
 }
 function renderNudge(){
-  const row=S.patterns[editPat][selTrack];$('snAll').classList.toggle('on',nudgeAll);
-  let n=null;
-  if(nudgeAll){const evs=row.slice(0,tlen(editPat,selTrack)).filter(Boolean).map(c=>cellEvs(c)[0]);n=evs.length?(evs[0].n||0):0;$('snVv').textContent=evs.length?nudgeTxt(n):'0/24';return;}
-  if(selStep>=0&&row[selStep]){n=cellEvs(row[selStep])[0].n||0;$('snVv').textContent=nudgeTxt(n);}
-  else $('snVv').textContent='0/24';
+  const row=S.patterns[editPat][selTrack],all=trackSteps();$('snAll').classList.toggle('on',stepMode==='nudge'&&all.length>0&&all.every(i=>nudSel.has(i)));
+  const first=[...nudSel].filter(i=>row[i]).sort((a,b)=>a-b)[0];
+  $('snVv').textContent=first!=null?nudgeTxt(cellEvs(row[first])[0].n||0):'0/24';
 }
 function nudgeTxt(n){const t=Math.round(n/NUD);return (t>0?'+':'')+t+'/24';}
 let lastStepTap={gi:-1,t:0};
 /* V: tap a step to set how hard each of its sounds hits. ERASER: tap a step to take off its sounds, the last one added first */
 let stepMode=null;
-function setStepMode(m){stepMode=stepMode===m?null:m;$('snVel').classList.toggle('on',stepMode==='vel');$('snErase').classList.toggle('on',stepMode==='erase');
+function setStepMode(m){stepMode=stepMode===m?null:m;if(stepMode!=='nudge')nudSel.clear();$('snVel').classList.toggle('on',stepMode==='vel');$('snErase').classList.toggle('on',stepMode==='erase');$('snV').classList.toggle('pick',stepMode==='nudge');renderSteps();
   $('secSeq').classList.toggle('vMode',stepMode==='vel');$('secSeq').classList.toggle('eMode',stepMode==='erase');}
 function eraseStep(gi){const row=S.patterns[editPat][selTrack],evs=cellEvs(row[gi]);if(!evs.length)return;
-  pushUndo();row[gi]=packCell(evs.slice(0,-1).map(e=>({...e})));if(!row[gi]&&selStep===gi)selStep=-1;save();renderSteps();renderPats();}
+  pushUndo();row[gi]=packCell(evs.slice(0,-1).map(e=>({...e})));if(!row[gi])nudSel.delete(gi);save();renderSteps();renderPats();}
 let velGi=-1;
 function openVel(gi){const row=S.patterns[editPat][selTrack],evs=cellEvs(row[gi]);if(!evs.length)return;velGi=gi;
   $('velTitle').textContent='VELOCITY · '+TL[selTrack]+' STEP '+(gi%16+1)+(tbars(editPat,selTrack)>1?' BAR '+(Math.floor(gi/16)+1):'');
@@ -2290,13 +2283,14 @@ function openVel(gi){const row=S.patterns[editPat][selTrack],evs=cellEvs(row[gi]
 function tapStep(s){
   if(skipEdit>=0){toggleSkip(s);return;}
   initAudio();if(!hasPads())return;
+  if(stepMode==='nudge'){const gi=viewPage*16+s;if(S.patterns[editPat][selTrack][gi]){if(nudSel.has(gi))nudSel.delete(gi);else nudSel.add(gi);renderSteps();}return;}
   if(stepMode==='erase'){eraseStep(viewPage*16+s);return;}
   if(stepMode==='vel'){openVel(viewPage*16+s);return;}
   const row=S.patterns[editPat][selTrack],gi=viewPage*16+s,evs=cellEvs(row[gi]).map(e=>({...e})),now=performance.now();
   pushUndo('st'+editPat+'.'+selTrack+'.'+gi);
   /* double tap a step: clear every sound on it */
   if(lastStepTap.gi===gi&&now-lastStepTap.t<380){lastStepTap={gi:-1,t:0};
-    row[gi]=null;if(selStep===gi)selStep=-1;save();renderSteps();renderPats();return;}
+    row[gi]=null;nudSel.delete(gi);save();renderSteps();renderPats();return;}
   lastStepTap={gi,t:now};
   const n0=evs.length?evs[0].n:undefined,mk=sm=>{const e={pad:selPad,semi:sm};if(n0)e.n=n0;return e;};
   const add=keys&&chord!=='off'?chordSemis(lastSemi).map(mk):[mk(keys?lastSemi:0)];
@@ -2305,7 +2299,7 @@ function tapStep(s){
   else{
     const next=evs.concat(add.filter(a=>!has(a)));
     if(next.length>MAXSTACK)toast('A step holds up to '+MAXSTACK+' sounds. Kept the first '+MAXSTACK+'.',1800);
-    row[gi]=packCell(next.slice(0,MAXSTACK));selStep=gi;
+    row[gi]=packCell(next.slice(0,MAXSTACK));
     if(!playing)add.forEach(a=>trigger(selTrack,a.pad,a.semi,ctx.currentTime));
   }
   save();renderSteps();renderPats();
@@ -2334,7 +2328,7 @@ function renderSteps(){renderBassLane();
     else if(ev){const sc=colOf(ev);b.style.background=sc;b.style.color=lightCol(sc)?COL.ink:'#fff';b.style.border=sc===COL.ink?'1.5px solid rgba(255,255,255,.55)':'';
       b.innerHTML=lab(ev)+(ev.semi?'·'+ev.semi:'');}
     else{b.style.background='';b.style.color='';b.style.border='';b.textContent='';}
-    b.classList.toggle('sel',!nudgeAll&&off+s===selStep&&!!ev);
+    b.classList.toggle('sel',stepMode==='nudge'&&nudSel.has(off+s)&&!!ev);
     {const lo=evs.length?Math.max(...evs.map(e=>e.v==null?100:e.v)):100;b.classList.toggle('vl',lo<100);if(lo<100)b.style.setProperty('--v',lo/100);}
     b.classList.toggle('nl',!!(ev&&ev.n<0));b.classList.toggle('nr',!!(ev&&ev.n>0));
     const sk=isSkip(editPat,off+s);b.classList.toggle('skip',sk&&skipEdit<0);b.classList.toggle('skOn',skipEdit>=0&&!sk);b.classList.toggle('skOff',skipEdit>=0&&sk);});
@@ -2898,10 +2892,13 @@ function renderAll(){layoutStage();if(tfxEls.length)renderTfx();if(tvEls.length)
 
 /* ---------- controls ---------- */
 $('bPlay').onclick=()=>{playing?stop():start();};
-$('snM1').onclick=()=>nudge(-1);$('snP1').onclick=()=>nudge(1);$('snV').onclick=()=>nudge(0);
+$('snM1').onclick=()=>nudge(-1);$('snP1').onclick=()=>nudge(1);$('snV').onclick=()=>setStepMode('nudge');
 $('snVel').onclick=()=>setStepMode('vel');$('snErase').onclick=()=>setStepMode('erase');
 $('velDone').onclick=()=>$('velWin').classList.add('hidden');$('velWin').addEventListener('click',e=>{if(e.target.id==='velWin')$('velWin').classList.add('hidden');});
-$('snAll').onclick=()=>{nudgeAll=!nudgeAll;renderSteps();};
+/* ALL picks every step on the track (they all get the dotted border); tap again to drop them all */
+const trackSteps=()=>{const row=S.patterns[editPat][selTrack];return row.map((ev,i)=>ev?i:-1).filter(i=>i>=0&&i<tlen(editPat,selTrack));};
+$('snAll').onclick=()=>{if(stepMode!=='nudge')setStepMode('nudge');const all=trackSteps(),every=all.length&&all.every(i=>nudSel.has(i));
+  nudSel.clear();if(!every)all.forEach(i=>nudSel.add(i));renderSteps();};
 $('bMet').onclick=()=>{initAudio();UI.metro=!UI.metro;saveUI();renderTransport();};
 /* Hold REC + hold a pad while playing: erase that pad from each step as the playhead passes. A tap on REC still arms recording. */
 let recHeld=false,recUsed=false;const eraseHeld=new Set();
@@ -3282,7 +3279,7 @@ async function loadSampleList(list){
 function clearPatterns(quiet){
   if(playing)stop();if(!quiet)pushUndo();
   Object.assign(S,{patterns:mkPats(),patLen:Array(16).fill(1),trkLen:null,skip:Array.from({length:16},()=>[]),chain:[],bassPat:null,bassLen:null});fixTrkLen();fixBass();
-  curPat=editPat=0;viewPage=0;queued=null;selStep=-1;lastHit=[null,null,null,null];chainOn=false;
+  curPat=editPat=0;viewPage=0;queued=null;nudSel.clear();lastHit=[null,null,null,null];chainOn=false;
   save();renderAll();if(!quiet)toast('Patterns cleared. Undo brings them back.',2400);
 }
 function clearPads(quiet){
