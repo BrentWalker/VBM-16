@@ -640,7 +640,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.15</div>
+    <div class="ver">VBM-16 · VERSION 0.6.16</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -863,7 +863,7 @@ function applyTrackFx(t){
   n.vs.gain.setTargetAtTime(on('VERB')?a('VERB')/100:0,now,0.02);
   n.de.delayTime.setValueAtTime(Math.min(1.9,stepDur()*3),now);n.es.gain.setTargetAtTime(on('DLY')?a('DLY')/100*0.8:0,now,0.02);
 }
-function trigger(tr,pi,semi,t,live,vel){
+function trigger(tr,pi,semi,t,live,vel){if(S.tv[tr]&&S.tv[tr].z>1.5)wantHi(pi,S.tv[tr].z);
   const p=pads[pi];if(!p||!ctx)return null;
   /* secret ducker: this pad pushes down any track it is set to duck */
   if(S.duckBy)for(let d=0;d<5;d++)if(S.duckBy[d].includes(pi)&&d!==tr&&TN[d]&&TN[d].dk){const gn=TN[d].dk.gain,at=Math.max(t,ctx.currentTime);
@@ -1066,15 +1066,15 @@ function cutBuffer(buf,start,len){
 /* ---------- video sources ---------- */
 function seekV(v,t){return new Promise(res=>{let done=false;const f=e=>{if(done)return;done=true;v.removeEventListener('seeked',f);res(!!e);};v.addEventListener('seeked',f);setTimeout(()=>f(null),1500);v.currentTime=Math.max(0,t);});}
 function waitMeta(v){return new Promise(r=>{if(v.readyState>=1)return r();v.addEventListener('loadedmetadata',()=>r(),{once:true});v.addEventListener('error',()=>r(),{once:true});setTimeout(r,6000);});}
-function frameSize(a){const M=FRAME_M;return a>=1?[M,Math.max(2,Math.round(M/a))]:[Math.max(2,Math.round(M*a)),M];}
+function frameSize(a,M){M=M||FRAME_M;return a>=1?[M,Math.max(2,Math.round(M/a))]:[Math.max(2,Math.round(M*a)),M];}
 function decode(buf){return new Promise((res,rej)=>{const p=ctx.decodeAudioData(buf,res,rej);if(p&&p.then)p.then(res,rej);});}
 const cur=()=>sources[curSrc]||null;
 
 const MAXSLIP=1,FR=1/30;
 /* every grab from one video waits for the one before it (a video can only be in one place at a time) */
-function grabFrames(src,s,len,slip,onProg){const run=(src._gq||Promise.resolve()).then(()=>grabNow(src,s,len,slip,onProg));src._gq=run.catch(()=>{});return run;}
-async function grabNow(src,s,len,slip,onProg){
-  const n=Math.max(1,Math.min(MAXF,Math.ceil(len*FPS))),[FW,FH]=frameSize(src.aspect),frames=[],vmax=(src.vdur||src.dur)-0.04;
+function grabFrames(src,s,len,slip,onProg,M){const run=(src._gq||Promise.resolve()).then(()=>grabNow(src,s,len,slip,onProg,M));src._gq=run.catch(()=>{});return run;}
+async function grabNow(src,s,len,slip,onProg,M){
+  const n=Math.max(1,Math.min(MAXF,Math.ceil(len*FPS))),[FW,FH]=frameSize(src.aspect,M),frames=[],vmax=(src.vdur||src.dur)-0.04;
   for(let k=0;k<n;k++){
     if(!await seekV(src.video,Math.max(0,Math.min(vmax,s+slip+k*len/n)))||src.video.readyState<2)frames.bad=true;
     const c=document.createElement('canvas');c.width=FW;c.height=FH;
@@ -1844,7 +1844,7 @@ function frameMode(){return hasPads()&&(view==='focus'||view===4);}
     else{T.x=Math.max(-1.5,Math.min(1.5,fg.x0+(e.clientX-fg.px)/c.w));T.y=Math.max(-1.5,Math.min(1.5,fg.y0+(e.clientY-fg.py)/c.h));}
   });
   const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
-    if(pts.size===0){if(fg&&fg.undo){save();renderTv();}fg=null;st.style.touchAction='pan-y';}
+    if(pts.size===0){if(fg&&fg.undo){save();renderTv();const t=fg.t,z=S.tv[t].z;if(z>1.5)S.patterns.forEach(P=>(P[t]||[]).forEach(c=>cellEvs(c).forEach(e=>wantHi(e.pad,z))));}fg=null;st.style.touchAction='pan-y';}
     else if(fg){const [p]=[...pts.values()],T=S.tv[fg.t];fg.px=p.x;fg.py=p.y;fg.x0=T.x;fg.y0=T.y;fg.d0=0;}};
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
 }
@@ -2665,6 +2665,17 @@ function slicePad(old,src,a,b){let np;
   else np=cutPieceSync(old,a,b);
   if(old.name)np.name=old.name;return np;}
 /* a grab that could not reach the video keeps the pad's old pictures rather than blank ones */
+/* sharper frames for zoomed tracks: a pad played on a track framed past 1.5x gets its frames taken again at 2 to 2.5 times the detail.
+   Only those pads, and only up to a memory budget, so iPhone Safari stays safe. Long pads already play the real video. */
+const HI_BUDGET=160e6;let hiBusy=new Set(),hiPend=0;
+const hiBytes=()=>pads.reduce((a,p)=>a+(p&&p.fres?p.frames.reduce((b,f)=>b+(f.width||0)*(f.height||0)*4,0):0),0);
+function wantHi(i,z){const p=pads[i];if(!p||z<=1.5||p.fps<10||hiBusy.has(i))return;const M=z>2.5?800:640;if((p.fres||FRAME_M)>=M)return;
+  const src=sources.find(x=>x.id===p.srcId);if(!src||!src.video)return;
+  const [FW,FH]=frameSize(src.aspect,M),add=p.frames.length*FW*FH*4,was=p.fres?p.frames.reduce((b,f)=>b+(f.width||0)*(f.height||0)*4,0):0;
+  if(hiBytes()+hiPend+add-was>HI_BUDGET)return;
+  hiBusy.add(i);hiPend+=add;(async()=>{try{const fr=await grabFrames(src,p.start,p.len,p.slip,null,M);
+    if(pads[i]===p&&fr.length&&!fr.bad){const old=p.frames;p.frames=fr;p.fres=M;recCache.delete(p);old.forEach(b=>{try{b.close&&b.close();}catch(e){}});}}
+    catch(e){}finally{hiBusy.delete(i);hiPend-=add;}})();}
 function framesLater(np,src,i){if(!src)return;
   (async()=>{await src._gq;if(pads[i]!==np)return;
     let fr=await grabFrames(src,np.start,np.len,np.slip);if(fr.bad&&pads[i]===np)fr=await grabFrames(src,np.start,np.len,np.slip);
