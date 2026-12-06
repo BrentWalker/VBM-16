@@ -135,7 +135,6 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .pad.hit{transform:scale(.94);filter:brightness(1.6)}
 .fx{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
 .mst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-.mst.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* readouts keep one width while they change, so knobs never shift under your finger */
 .eqt span{font-variant-numeric:tabular-nums}
 .eqk{min-width:0;overflow:hidden}
@@ -489,7 +488,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mst">
     <div class="eqk" data-k="drive"><div class="knob"><i></i></div><div class="eqt"><b>DRIVE</b><span>0%</span></div></div>
     <div class="eqk" data-k="glue"><div class="knob"><i></i></div><div class="eqt"><b>GLUE</b><span>0%</span></div></div>
-    <div class="eqk" data-k="pitch"><div class="knob"><i></i></div><div class="eqt"><b>PITCH</b><span>0 st</span><em>ALL</em></div></div>
+    <div class="eqk" data-k="pitch"><div class="knob"><i></i></div><div class="eqt"><b>PITCH</b><span>0.00 st</span><em>ALL</em></div></div>
   </div></section>
   <section class="panel tight" id="secSeq"><h3>STEP SEQUENCER</h3>
   <div class="row" id="tracks" style="margin-top:0"></div>
@@ -648,7 +647,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.7.3</div>
+    <div class="ver">VBM-16 · VERSION 0.7.4</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2181,7 +2180,7 @@ function routePitch(){if(!PSN||!TN.length)return;const t=ctx.currentTime,on=!!S.
     if(inc&&n.ps&&!n.psOn){n.toPs.connect(n.ps);n.psOn=true;}
     else if(!inc&&n.psOn)psOffT[i]=setTimeout(()=>{if(n.psOn&&(!S.mst.pitch||(S.mst.pOut||[]).includes(i))){try{n.toPs.disconnect(n.ps);}catch(e){}n.psOn=false;}},120);});}
 function renderMst(){document.querySelectorAll('#secMst .eqk').forEach(el=>{const k=el.dataset.k,v=S.mst[k]||0,eq=k in MEQ,R=eq?MEQ[k].r:100;
-  if(k==='pitch'){el.querySelector('span').textContent=(v?'-'+Math.abs(v).toFixed(2).replace(/\.?0+$/,''):'0')+' st';const po=S.mst.pOut||[];el.querySelector('em').textContent=po.length?'NOT '+po.map(i=>TL[i]).join(' '):'ALL';el.classList.toggle('cut',v<0);el.querySelector('i').style.transform='rotate('+(135+v/12*270)+'deg)';return;}
+  if(k==='pitch'){el.querySelector('span').textContent=(v?'-':'')+Math.abs(v).toFixed(2)+' st';/* always 2 decimals, so st never moves */const po=S.mst.pOut||[];el.querySelector('em').textContent=po.length?'NOT '+po.map(i=>TL[i]).join(' '):'ALL';el.classList.toggle('cut',v<0);el.querySelector('i').style.transform='rotate('+(135+v/12*270)+'deg)';return;}
   el.querySelector('span').textContent=eq?(v>0?'+':'')+v+' dB':v+'%';
   if(eq)el.querySelector('em').textContent=fmtHz(S.mst[k+'f']);
   el.classList.toggle('cut',eq&&v<0);el.classList.toggle('boost',eq&&v>0);
