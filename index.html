@@ -648,7 +648,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.7.2</div>
+    <div class="ver">VBM-16 · VERSION 0.7.3</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -783,7 +783,7 @@ class VbmPitch extends AudioWorkletProcessor{
     return true;}}
 registerProcessor('vbm-pitch',VbmPitch);
 `;
-let PSN=null,psIn=null,dryD=null,vRoute=null;const psOn=()=>!!(PSN&&S.mst&&S.mst.pitch),psLat=()=>psOn()?1536/ctx.sampleRate:0;
+let PSN=null;const psOn=()=>!!(PSN&&S.mst&&S.mst.pitch),psLat=()=>psOn()?1536/ctx.sampleRate:0;
 const fixMst=()=>{S.mst=Object.assign({},MST_DEF,S.mst||{});};fixMst();
 /* secret bass track (E): sound, octave, key and scale, scale lock, level, mute; one note row per pattern, {n: midi note, l: steps held} */
 const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0,keyFrom:null};/* tune: cents, to match samples that are a little sharp or flat */
@@ -851,24 +851,24 @@ function initAudio(){
   applyMst();
   comp.connect(master);master.connect(ctx.destination);
   if(ctx.audioWorklet&&window.AudioWorkletNode)ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PS_CODE],{type:'application/javascript'}))).then(()=>{
-    PSN=new AudioWorkletNode(ctx,'vbm-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});PSN.connect(bus);PSN.on=false;applyMst();}).catch(()=>{PSN=null;});
+    PSN=true;applyMst();}).catch(()=>{PSN=null;});/* the shifters themselves are made per track, only when a track needs one */
   try{recDest=ctx.createMediaStreamDestination();master.connect(recDest);}catch(e){recDest=null;}
   /* per-track chain: input -> low cut / high cut -> drive -> out, with its own echo and a shared reverb */
   verb=ctx.createConvolver();{const len=Math.floor(ctx.sampleRate*2.2),ir=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}verb.buffer=ir;}
-  psIn=ctx.createGain();dryD=ctx.createDelay(0.2);dryD.delayTime.value=1536/ctx.sampleRate;dryD.connect(bus);
-  /* the shared reverb goes with the shifted tracks while PITCH is on */
-  const vret=ctx.createGain();vret.gain.value=0.8;verb.connect(vret);vRoute={dir:ctx.createGain(),toPs:ctx.createGain()};vRoute.toPs.gain.value=0;vret.connect(vRoute.dir);vRoute.dir.connect(bus);vret.connect(vRoute.toPs);vRoute.toPs.connect(psIn);
+  const vret=ctx.createGain();vret.gain.value=0.8;verb.connect(vret);vret.connect(bus);
   for(let i=0;i<5;i++){
     const g=ctx.createGain(),lo=ctx.createBiquadFilter(),hi=ctx.createBiquadFilter(),lb=ctx.createBiquadFilter(),hb=ctx.createBiquadFilter(),dr=ctx.createWaveShaper(),out=ctx.createGain(),es=ctx.createGain(),de=ctx.createDelay(2),ef=ctx.createGain(),vs=ctx.createGain();
     lo.type='lowpass';lo.frequency.value=20000;lo.Q.value=3;hi.type='highpass';hi.frequency.value=10;hi.Q.value=2;
     es.gain.value=0;ef.gain.value=0.42;vs.gain.value=0;
     lb.type='lowshelf';lb.frequency.value=110;lb.gain.value=0;hb.type='highshelf';hb.frequency.value=6000;hb.gain.value=0;
     const dk=ctx.createGain(),pn=ctx.createStereoPanner(),pl=ctx.createOscillator(),pd=ctx.createGain();pd.gain.value=0;pl.frequency.value=0.5;pl.connect(pd);pd.connect(pn.pan);pl.start();
-    g.connect(lo);lo.connect(hi);hi.connect(lb);lb.connect(hb);hb.connect(dr);dr.connect(out);out.connect(pn);pn.connect(dk);
-    const dir=ctx.createGain(),toPs=ctx.createGain(),toDry=ctx.createGain();toPs.gain.value=0;toDry.gain.value=0;dk.connect(dir);dir.connect(bus);dk.connect(toPs);toPs.connect(psIn);dk.connect(toDry);toDry.connect(dryD);
+    /* PITCH sits first in every track, before its effects: straight through (dir), through the shifter (toPs) or around it through a matching delay (toDry) */
+    const dir=ctx.createGain(),toPs=ctx.createGain(),toDry=ctx.createGain(),dd=ctx.createDelay(0.2);toPs.gain.value=0;toDry.gain.value=0;dd.delayTime.value=1536/ctx.sampleRate;
+    g.connect(dir);dir.connect(lo);g.connect(toPs);g.connect(toDry);toDry.connect(dd);dd.connect(lo);
+    lo.connect(hi);hi.connect(lb);lb.connect(hb);hb.connect(dr);dr.connect(out);out.connect(pn);pn.connect(dk);dk.connect(bus);
     dr.connect(es);es.connect(de);de.connect(ef);ef.connect(de);de.connect(out);dr.connect(vs);vs.connect(verb);
     const an=ctx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=0;dk.connect(an);/* level meter tap, plays nothing */
-    trackG.push(g);TN.push({lo,hi,lb,hb,dr,out,es,de,vs,an,dk,pn,pl,pd,dir,toPs,toDry});
+    trackG.push(g);TN.push({lo,hi,lb,hb,dr,out,es,de,vs,an,dk,pn,pl,pd,dir,toPs,toDry,ps:null,psOn:false});
   }
   for(let i=0;i<5;i++)applyTrackFx(i);
   bassAn=ctx.createAnalyser();bassAn.fftSize=2048;TN[4].dk.connect(bassAn);/* the bass picture reads this, plays nothing */
@@ -2169,15 +2169,17 @@ function applyMst(){if(!MN||!ctx)return;const m=S.mst,t=ctx.currentTime;
   /* a little make-up as it squashes, so turning it up doesn't just turn it down */
   {const {mix}=driveAmt(m.drive);MN.drvOut.gain.setTargetAtTime(1+0.45*mix*mix,t,0.02);}
   /* PITCH: the shifter is only in the path while it is not at 0, so at 0 it costs nothing and adds no delay */
-  if(PSN){PSN.parameters.get('ratio').setValueAtTime(Math.pow(2,(m.pitch||0)/12),t);routePitch();}}
-/* send each track to the shifter, or around it through the matching delay; at 0 everything goes straight through */
-let psOffT=0;
-function routePitch(){if(!PSN||!TN.length)return;const t=ctx.currentTime,on=!!S.mst.pitch,out=S.mst.pOut||[],set=(g,v)=>g.gain.setTargetAtTime(v,t,0.006);
-  TN.forEach((n,i)=>{const inc=!out.includes(i);set(n.dir,on?0:1);set(n.toPs,on&&inc?1:0);set(n.toDry,on&&!inc?1:0);});
-  if(vRoute){set(vRoute.dir,on?0:1);set(vRoute.toPs,on?1:0);}
-  clearTimeout(psOffT);
-  if(on&&!PSN.on){psIn.connect(PSN);PSN.on=true;}
-  else if(!on&&PSN.on)psOffT=setTimeout(()=>{if(!S.mst.pitch&&PSN.on){try{psIn.disconnect(PSN);}catch(e){}PSN.on=false;}},120);}
+  if(PSN)routePitch();}
+/* each included track gets its own shifter while PITCH is not 0; left-out tracks go around through the matching delay; at 0 everything goes straight through */
+const psOffT=[];
+function routePitch(){if(!PSN||!TN.length)return;const t=ctx.currentTime,on=!!S.mst.pitch,out=S.mst.pOut||[],ratio=Math.pow(2,(S.mst.pitch||0)/12),set=(g,v)=>g.gain.setTargetAtTime(v,t,0.006);
+  TN.forEach((n,i)=>{const inc=on&&!out.includes(i);
+    if(inc&&!n.ps){try{n.ps=new AudioWorkletNode(ctx,'vbm-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});n.ps.connect(n.lo);}catch(e){n.ps=null;}}
+    if(n.ps)n.ps.parameters.get('ratio').setValueAtTime(ratio,t);
+    set(n.dir,on?0:1);set(n.toPs,inc&&n.ps?1:0);set(n.toDry,on&&!(inc&&n.ps)?1:0);
+    clearTimeout(psOffT[i]);
+    if(inc&&n.ps&&!n.psOn){n.toPs.connect(n.ps);n.psOn=true;}
+    else if(!inc&&n.psOn)psOffT[i]=setTimeout(()=>{if(n.psOn&&(!S.mst.pitch||(S.mst.pOut||[]).includes(i))){try{n.toPs.disconnect(n.ps);}catch(e){}n.psOn=false;}},120);});}
 function renderMst(){document.querySelectorAll('#secMst .eqk').forEach(el=>{const k=el.dataset.k,v=S.mst[k]||0,eq=k in MEQ,R=eq?MEQ[k].r:100;
   if(k==='pitch'){el.querySelector('span').textContent=(v?'-'+Math.abs(v).toFixed(2).replace(/\.?0+$/,''):'0')+' st';const po=S.mst.pOut||[];el.querySelector('em').textContent=po.length?'NOT '+po.map(i=>TL[i]).join(' '):'ALL';el.classList.toggle('cut',v<0);el.querySelector('i').style.transform='rotate('+(135+v/12*270)+'deg)';return;}
   el.querySelector('span').textContent=eq?(v>0?'+':'')+v+' dB':v+'%';
