@@ -482,9 +482,10 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="eqk" data-k="mi"><div class="knob"><i></i></div><div class="eqt"><b>MID</b><span>0 dB</span><em>2.5 kHz</em></div></div>
     <div class="eqk" data-k="hi"><div class="knob"><i></i></div><div class="eqt"><b>HIGH</b><span>0 dB</span><em>8 kHz</em></div></div>
   </div>
-  <div class="mst two">
+  <div class="mst">
     <div class="eqk" data-k="drive"><div class="knob"><i></i></div><div class="eqt"><b>DRIVE</b><span>0%</span></div></div>
     <div class="eqk" data-k="glue"><div class="knob"><i></i></div><div class="eqt"><b>GLUE</b><span>0%</span></div></div>
+    <div class="eqk" data-k="pitch"><div class="knob"><i></i></div><div class="eqt"><b>PITCH</b><span>0 st</span></div></div>
   </div></section>
   <section class="panel tight" id="secSeq"><h3>STEP SEQUENCER</h3>
   <div class="row" id="tracks" style="margin-top:0"></div>
@@ -640,7 +641,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.6.16</div>
+    <div class="ver">VBM-16 · VERSION 0.7.0</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -733,7 +734,48 @@ const DUCK_PRE={tight:{depth:45,hold:0,rel:90},pump:{depth:85,hold:30,rel:260},b
 const fixDuck=()=>{S.duckBy=fit5(S.duckBy,()=>[]).map(x=>Array.isArray(x)?x:x==null?[]:[x]);
   S.duckCfg=fit5(S.duckCfg,()=>({preset:'pump',sync:null,...DUCK_PRE.pump}));};fixDuck();
 /* master: Loop Lock EQ (low shelf, mid bell, high shelf), subtle tape-style drive, glue bus compressor */
-const MST_DEF={lo:0,mi:0,hi:0,lof:150,mif:2500,hif:8000,drive:25,glue:35};
+const MST_DEF={lo:0,mi:0,hi:0,lof:150,mif:2500,hif:8000,drive:25,glue:35,pitch:0};
+/* MASTER PITCH: last in the chain, moves the pitch down to 12 semitones and keeps the timing */
+const PS_CODE=`/* VBM-16 master pitch shifter: a phase vocoder that moves the pitch and keeps the timing.
+   2048 point frames, 4x overlap (hop 512); each bin's true frequency is measured from its phase step, moved by the ratio, and rebuilt. */
+class VbmPitch extends AudioWorkletProcessor{
+  static get parameterDescriptors(){return [{name:'ratio',defaultValue:1,minValue:0.25,maxValue:2,automationRate:'k-rate'}];}
+  constructor(){super();const N=2048;this.N=N;this.os=4;this.hop=N/this.os;this.lat=N-this.hop;this.ch=[];
+    this.win=new Float32Array(N);for(let k=0;k<N;k++)this.win[k]=0.5-0.5*Math.cos(2*Math.PI*k/N);
+    /* FFT tables */
+    this.rev=new Uint32Array(N);const bits=Math.log2(N);for(let i=0;i<N;i++){let r=0;for(let b=0;b<bits;b++)r=(r<<1)|((i>>b)&1);this.rev[i]=r;}
+    this.cs=new Float32Array(N/2);this.sn=new Float32Array(N/2);for(let i=0;i<N/2;i++){this.cs[i]=Math.cos(2*Math.PI*i/N);this.sn[i]=Math.sin(2*Math.PI*i/N);}
+    this.re=new Float32Array(N);this.im=new Float32Array(N);}
+  mk(){const N=this.N,H=N/2+1;return {inF:new Float32Array(N),outF:new Float32Array(N),acc:new Float32Array(2*N),last:new Float32Array(H),sum:new Float32Array(H),
+    aM:new Float32Array(H),aF:new Float32Array(H),sM:new Float32Array(H),sF:new Float32Array(H),rov:this.lat};}
+  fft(re,im,inv){const N=this.N,rev=this.rev;
+    for(let i=0;i<N;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}}
+    for(let size=2;size<=N;size<<=1){const half=size>>1,step=N/size;
+      for(let i=0;i<N;i+=size)for(let j=0,k=0;j<half;j++,k+=step){const wr=this.cs[k],wi=inv?this.sn[k]:-this.sn[k],a=i+j,b=a+half;
+        const tr=re[b]*wr-im[b]*wi,ti=re[b]*wi+im[b]*wr;re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;}}}
+  frame(c,ratio){const N=this.N,H=N/2,os=this.os,re=this.re,im=this.im,win=this.win,expct=2*Math.PI*this.hop/N,TP=2*Math.PI;
+    for(let k=0;k<N;k++){re[k]=c.inF[k]*win[k];im[k]=0;}
+    this.fft(re,im,false);
+    for(let k=0;k<=H;k++){const mag=2*Math.hypot(re[k],im[k]),ph=Math.atan2(im[k],re[k]);let t=ph-c.last[k];c.last[k]=ph;t-=k*expct;
+      let q=Math.trunc(t/Math.PI);if(q>=0)q+=q&1;else q-=q&1;t-=Math.PI*q;c.aM[k]=mag;c.aF[k]=k+os*t/TP;}
+    c.sM.fill(0);c.sF.fill(0);
+    for(let k=0;k<=H;k++){const j=Math.round(k*ratio);if(j<=H){c.sM[j]+=c.aM[k];c.sF[j]=c.aF[k]*ratio;}}
+    for(let k=0;k<=H;k++){let t=c.sF[k]-k;t=TP*t/os+k*expct;c.sum[k]+=t;if(c.sum[k]>1e4||c.sum[k]<-1e4)c.sum[k]%=TP;re[k]=c.sM[k]*Math.cos(c.sum[k]);im[k]=c.sM[k]*Math.sin(c.sum[k]);}
+    for(let k=H+1;k<N;k++){re[k]=0;im[k]=0;}
+    this.fft(re,im,true);
+    const g=2/(H*os*1.5);/* 1.5: Hann windows overlapped 4 times sum to 1.5 */for(let k=0;k<N;k++)c.acc[k]+=g*win[k]*re[k];
+    for(let k=0;k<this.hop;k++)c.outF[k]=c.acc[k];
+    c.acc.copyWithin(0,this.hop,this.hop+N);c.acc.fill(0,N,2*N);
+    c.inF.copyWithin(0,this.hop);}
+  process(ins,outs,P){const inp=ins[0],out=outs[0],ratio=P.ratio[0];
+    for(let ci=0;ci<out.length;ci++){const x=inp[ci]||inp[0],y=out[ci];if(!this.ch[ci])this.ch[ci]=this.mk();const c=this.ch[ci];
+      if(!x){y.fill(0);continue;}
+      for(let i=0;i<y.length;i++){c.inF[c.rov]=x[i];let v=c.outF[c.rov-this.lat];const av=Math.abs(v);if(av>0.9)v=Math.sign(v)*(0.9+0.1*Math.tanh((av-0.9)/0.1));y[i]=v;c.rov++;/* soft ceiling: rebuilt peaks can poke past the limiter before it */
+        if(c.rov>=this.N){c.rov=this.lat;this.frame(c,ratio);}}}
+    return true;}}
+registerProcessor('vbm-pitch',VbmPitch);
+`;
+let PSN=null;const psOn=()=>!!(PSN&&S.mst&&S.mst.pitch),psLat=()=>psOn()?1536/ctx.sampleRate:0;
 const fixMst=()=>{S.mst=Object.assign({},MST_DEF,S.mst||{});};fixMst();
 /* secret bass track (E): sound, octave, key and scale, scale lock, level, mute; one note row per pattern, {n: midi note, l: steps held} */
 const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0,keyFrom:null};/* tune: cents, to match samples that are a little sharp or flat */
@@ -798,8 +840,10 @@ function initAudio(){
   bus.connect(lpf);lpf.connect(hpf);hpf.connect(mIn);
   hpf.connect(dlySend);dlySend.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(mIn);
   mIn.connect(MN.lo);MN.lo.connect(MN.mi);MN.mi.connect(MN.hi);MN.hi.connect(MN.glue);MN.glue.connect(MN.make);MN.make.connect(MN.drvIn);MN.drvIn.connect(MN.drv);MN.drv.connect(MN.drvOut);MN.drvOut.connect(comp);
-  applyMst();
+  MN.comp=comp;applyMst();
   comp.connect(master);master.connect(ctx.destination);
+  if(ctx.audioWorklet&&window.AudioWorkletNode)ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PS_CODE],{type:'application/javascript'}))).then(()=>{
+    PSN=new AudioWorkletNode(ctx,'vbm-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});PSN.connect(master);PSN.on=false;applyMst();}).catch(()=>{PSN=null;});
   try{recDest=ctx.createMediaStreamDestination();master.connect(recDest);}catch(e){recDest=null;}
   /* per-track chain: input -> low cut / high cut -> drive -> out, with its own echo and a shared reverb */
   verb=ctx.createConvolver();{const len=Math.floor(ctx.sampleRate*2.2),ir=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}verb.buffer=ir;}
@@ -1674,7 +1718,7 @@ function logoTile(w,h){w=Math.round(w);h=Math.round(h);if(logoT&&logoT.width===w
   return logoT=c;}
 function loop(){
   requestAnimationFrame(loop);meters();duckAnim();bassLevel();strDraw();padHead();idleVids();
-  const now=ctx?ctx.currentTime:0;
+  const now=ctx?ctx.currentTime-psLat():0;/* with PITCH on the sound comes out a little later, so the picture waits for it */
   while(uiQ.length&&uiQ[0].t<=now){const u=uiQ.shift();bassStep(u);randBeat(u);
     let redraw=false;
     if(playing&&u.p!==editPat){editPat=u.p;viewPage=0;renderPats();redraw=true;}
@@ -2112,24 +2156,29 @@ function applyMst(){if(!MN||!ctx)return;const m=S.mst,t=ctx.currentTime;
   MN.make.gain.setTargetAtTime(Math.pow(10,(-th*0.3)/20),t,0.02);
   MN.drv.curve=mstCurve(m.drive);MN.drvIn.gain.value=m.drive>0?0.5:1;
   /* a little make-up as it squashes, so turning it up doesn't just turn it down */
-  {const {mix}=driveAmt(m.drive);MN.drvOut.gain.setTargetAtTime(1+0.45*mix*mix,t,0.02);}}
-function renderMst(){document.querySelectorAll('#secMst .eqk').forEach(el=>{const k=el.dataset.k,v=S.mst[k],eq=k in MEQ,R=eq?MEQ[k].r:100;
+  {const {mix}=driveAmt(m.drive);MN.drvOut.gain.setTargetAtTime(1+0.45*mix*mix,t,0.02);}
+  /* PITCH: the shifter is only in the path while it is not at 0, so at 0 it costs nothing and adds no delay */
+  if(PSN){PSN.parameters.get('ratio').setValueAtTime(Math.pow(2,(m.pitch||0)/12),t);const want=!!m.pitch;
+    if(want!==PSN.on){try{MN.comp.disconnect();}catch(e){}MN.comp.connect(want?PSN:master);PSN.on=want;}}}
+function renderMst(){document.querySelectorAll('#secMst .eqk').forEach(el=>{const k=el.dataset.k,v=S.mst[k]||0,eq=k in MEQ,R=eq?MEQ[k].r:100;
+  if(k==='pitch'){el.querySelector('span').textContent=(v?'-'+Math.abs(v).toFixed(2).replace(/\.?0+$/,''):'0')+' st';el.classList.toggle('cut',v<0);el.querySelector('i').style.transform='rotate('+(135+v/12*270)+'deg)';return;}
   el.querySelector('span').textContent=eq?(v>0?'+':'')+v+' dB':v+'%';
   if(eq)el.querySelector('em').textContent=fmtHz(S.mst[k+'f']);
   el.classList.toggle('cut',eq&&v<0);el.classList.toggle('boost',eq&&v>0);
   el.querySelector('i').style.transform='rotate('+(eq?v/R*135:(v/100*270-135))+'deg)';});}
-function mstSet(k,v){if(k in MEQ){const R=MEQ[k].r;v=Math.round(Math.max(-R,Math.min(R,v))*2)/2;if(Math.abs(v)<0.25)v=0;}
+function mstSet(k,v){if(k==='pitch'){v=Math.round(Math.max(-12,Math.min(0,v))*20)/20;if(v>-0.025)v=0;}
+  else if(k in MEQ){const R=MEQ[k].r;v=Math.round(Math.max(-R,Math.min(R,v))*2)/2;if(Math.abs(v)<0.25)v=0;}
   else v=Math.round(Math.max(0,Math.min(100,v)));
   if(S.mst[k]===v)return;S.mst[k]=v;applyMst();renderMst();save();}
 function buildMst(){
   /* drag up or down on a knob (160 px is the full range), double tap resets, hold an EQ knob to pick its frequency */
   document.querySelectorAll('#secMst .eqk').forEach(el=>{const k=el.dataset.k,eq=k in MEQ;let y0=0,v0=0,id=null,lastTap=0,holdT=null;
     el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id);}catch(_){}y0=e.clientY;v0=S.mst[k];
-      const now=performance.now();if(now-lastTap<300){mstSet(k,eq?0:MST_DEF[k]);id=null;lastTap=0;return;}lastTap=now;
+      const now=performance.now();if(now-lastTap<300){mstSet(k,eq?0:MST_DEF[k]);/* PITCH resets to 0 */id=null;lastTap=0;return;}lastTap=now;
       clearTimeout(holdT);if(eq)holdT=setTimeout(()=>{id=null;lastTap=0;try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}
         openPick(({lo:'LOW',mi:'MID',hi:'HIGH'})[k]+' FREQUENCY',MEQ[k].ch.map(f=>[fmtHz(f),()=>{S.mst[k+'f']=f;applyMst();renderMst();save();}]));},480);});
     el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(Math.abs(e.clientY-y0)>6)clearTimeout(holdT);
-      mstSet(k,v0+(y0-e.clientY)/160*(eq?2*MEQ[k].r:100));});
+      mstSet(k,v0+(y0-e.clientY)/160*(k==='pitch'?12:eq?2*MEQ[k].r:100));});
     const up=()=>{clearTimeout(holdT);id=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
   renderMst();}
 /* M buttons: tap mutes or unmutes that track. Hold one to SOLO it (every other track muted); tap (or hold) the S again to put
