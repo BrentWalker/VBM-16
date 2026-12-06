@@ -647,7 +647,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.7.4</div>
+    <div class="ver">VBM-16 · VERSION 0.7.5</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2534,6 +2534,11 @@ let bDrag=null;
 function bankDown(e,d,strip,onPick){
   e.preventDefault();
   if(clearMode&&strip.id==='banks'){clearBank(d._b);return;}
+  /* holding one bank and tapping another copies the held bank's pads there (asks first if the target has pads) */
+  if(bDrag&&bDrag.strip.id==='banks'&&strip.id==='banks'&&!bDrag.moved&&d._b!==bDrag.from){const from=bDrag.from,to=d._b;bDrag.used=true;
+    if(!pads.slice(from*16,from*16+16).some(Boolean)){toast('Bank '+(from+1)+' is empty.',1200);return;}
+    if(pads.slice(to*16,to*16+16).some(Boolean))openPick('REPLACE BANK '+(to+1)+'?',[['REPLACE WITH BANK '+(from+1),()=>copyBank(from,to)]]);else copyBank(from,to);
+    return;}
   try{d.setPointerCapture(e.pointerId);}catch(_){}
   const st={d,strip,from:d._b,over:d._b,lifted:false,x0:e.clientX,y0:e.clientY,moved:false};bDrag=st;
   st.timer=setTimeout(()=>{if(bDrag!==st)return;st.lifted=true;d.classList.add('lift');try{navigator.vibrate&&navigator.vibrate(20);}catch(_){}},450);
@@ -2554,6 +2559,10 @@ function bankDown(e,d,strip,onPick){
   };
   d.addEventListener('pointermove',move);d.addEventListener('pointerup',up);d.addEventListener('pointercancel',up);
 }
+function copyBank(from,to){pushUndo();
+  if(ctx)for(const list of voices)for(const o of list.slice())if(o.pad>=to*16&&o.pad<to*16+16)release(o,ctx.currentTime,0.01);
+  for(let k=0;k<16;k++){const a=from*16+k,b=to*16+k;pads[b]=pads[a]?{...pads[a]}:null;for(const key in PAD_DEF)S[key][b]=S[key][a];}
+  save();renderAll();padsChanged();toast('Bank '+(from+1)+' copied to bank '+(to+1)+'.',1500);}
 function moveBank(from,to){
   pushUndo();
   const order=[...Array(NB).keys()];order.splice(from,1);order.splice(to,0,from);
@@ -2749,7 +2758,7 @@ function wantHi(i,z){const p=pads[i];if(!p||z<=1.5||p.fps<10||hiBusy.has(i))retu
   const [FW,FH]=frameSize(src.aspect,M),add=p.frames.length*FW*FH*4,was=p.fres?p.frames.reduce((b,f)=>b+(f.width||0)*(f.height||0)*4,0):0;
   if(hiBytes()+hiPend+add-was>HI_BUDGET)return;
   hiBusy.add(i);hiPend+=add;(async()=>{try{const fr=await grabFrames(src,p.start,p.len,p.slip,null,M);
-    if(pads[i]===p&&fr.length&&!fr.bad){const old=p.frames;p.frames=fr;p.fres=M;recCache.delete(p);old.forEach(b=>{try{b.close&&b.close();}catch(e){}});}}
+    if(pads[i]===p&&fr.length&&!fr.bad){const old=p.frames;p.frames=fr;p.fres=M;recCache.delete(p);if(!pads.some(q=>q&&q!==p&&q.frames===old))old.forEach(b=>{try{b.close&&b.close();}catch(e){}});/* copies share frames */}}
     catch(e){}finally{hiBusy.delete(i);hiPend-=add;}})();}
 function framesLater(np,src,i){if(!src)return;
   (async()=>{await src._gq;if(pads[i]!==np)return;
