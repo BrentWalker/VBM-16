@@ -134,8 +134,11 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .pad.sel{box-shadow:inset 0 0 0 2px var(--w)}
 .pad.hit{transform:scale(.94);filter:brightness(1.6)}
 .fx{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:8px}
-.mst{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.mst.two{grid-template-columns:repeat(2,1fr)}
+.mst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.mst.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* readouts keep one width while they change, so knobs never shift under your finger */
+.eqt span{font-variant-numeric:tabular-nums}
+.eqk{min-width:0;overflow:hidden}
 .eqk{display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:var(--slate);touch-action:none;-webkit-user-select:none;user-select:none;cursor:ns-resize}
 .knob{width:38px;height:38px;flex:none;border-radius:50%;position:relative;background:radial-gradient(circle at 35% 30%,var(--purple),var(--ink) 75%);border:1px solid rgba(255,255,255,.14);box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .knob i{position:absolute;left:50%;top:4px;width:3px;height:11px;margin-left:-1.5px;border-radius:2px;background:var(--air);transform-origin:50% 15px}
@@ -645,7 +648,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.7.1</div>
+    <div class="ver">VBM-16 · VERSION 0.7.2</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
