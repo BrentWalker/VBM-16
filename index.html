@@ -652,7 +652,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.7.6</div>
+    <div class="ver">VBM-16 · VERSION 0.8.0</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -859,7 +859,7 @@ function initAudio(){
   try{recDest=ctx.createMediaStreamDestination();master.connect(recDest);}catch(e){recDest=null;}
   /* per-track chain: input -> low cut / high cut -> drive -> out, with its own echo and a shared reverb */
   verb=ctx.createConvolver();{const len=Math.floor(ctx.sampleRate*2.2),ir=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}verb.buffer=ir;}
-  const vret=ctx.createGain();vret.gain.value=0.8;verb.connect(vret);vret.connect(bus);
+  vret=ctx.createGain();vret.gain.value=0.8;vret.connect(bus);verbOn=false;/* verb joins only while a track uses VERB, see verbLink */
   for(let i=0;i<5;i++){
     const g=ctx.createGain(),lo=ctx.createBiquadFilter(),hi=ctx.createBiquadFilter(),lb=ctx.createBiquadFilter(),hb=ctx.createBiquadFilter(),dr=ctx.createWaveShaper(),out=ctx.createGain(),es=ctx.createGain(),de=ctx.createDelay(2),ef=ctx.createGain(),vs=ctx.createGain();
     lo.type='lowpass';lo.frequency.value=20000;lo.Q.value=3;hi.type='highpass';hi.frequency.value=10;hi.Q.value=2;
@@ -870,7 +870,7 @@ function initAudio(){
     const dir=ctx.createGain(),toPs=ctx.createGain(),toDry=ctx.createGain(),dd=ctx.createDelay(0.2);toPs.gain.value=0;toDry.gain.value=0;dd.delayTime.value=1536/ctx.sampleRate;
     g.connect(dir);dir.connect(lo);g.connect(toPs);g.connect(toDry);toDry.connect(dd);dd.connect(lo);
     lo.connect(hi);hi.connect(lb);lb.connect(hb);hb.connect(dr);dr.connect(out);out.connect(pn);pn.connect(dk);dk.connect(bus);
-    dr.connect(es);es.connect(de);de.connect(ef);ef.connect(de);de.connect(out);dr.connect(vs);vs.connect(verb);
+    dr.connect(es);es.connect(de);de.connect(ef);ef.connect(de);/* de joins out only while DLY is on, see applyTrackFx */dr.connect(vs);vs.connect(verb);
     const an=ctx.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=0;dk.connect(an);/* level meter tap, plays nothing */
     trackG.push(g);TN.push({lo,hi,lb,hb,dr,out,es,de,vs,an,dk,pn,pl,pd,dir,toPs,toDry,ps:null,psOn:false});
   }
@@ -898,7 +898,7 @@ function stopAll(){
 }
 function resetAudio(){
   try{ctx&&ctx.close();}catch(e){}
-  ctx=null;trackG=[];TN=[];voices=[[],[],[],[]];vq=[[],[],[],[]];bassV=null;bassAn=null;bassAll=[];clicks=[];
+  ctx=null;trackG=[];TN=[];vret=null;verbOn=false;voices=[[],[],[],[]];vq=[[],[],[],[]];bassV=null;bassAn=null;bassAll=[];clicks=[];
   initAudio();FXL.forEach(([k])=>{if(fx[k])setFx(k,true);});
 }
 function audioReady(){if(!ctx){initAudio();return;}if(ctx.state==='interrupted'||ctx.state==='closed')resetAudio();else wakeAudio();}
@@ -909,6 +909,10 @@ const tfxOn=(tr,k)=>S.trackFxOn[tr]&&S.trackFx[tr].includes(k);
 const driveCache={};
 function driveCurve(a){const k=Math.round(1+a/100*9);if(driveCache[k])return driveCache[k];const c=new Float32Array(2048);
   for(let i=0;i<2048;i++){const x=i/2047*2-1;c[i]=Math.tanh(k*x)/Math.tanh(k)*0.85;}return driveCache[k]=c;}
+/* the shared reverb is the heaviest node: it is only wired in while at least one track has VERB on, and for its 3 second tail after */
+let vret=null,verbOn=false,verbT=0;
+function verbLink(){if(!verb||!vret)return;const any=[0,1,2,3,4].some(i=>tfxOn(i,'VERB'));clearTimeout(verbT);
+  if(any){if(!verbOn){verb.connect(vret);verbOn=true;}}else if(verbOn)verbT=setTimeout(()=>{if(verbOn&&![0,1,2,3,4].some(i=>tfxOn(i,'VERB'))){try{verb.disconnect(vret);}catch(e){}verbOn=false;}},3500);}
 function applyTrackFx(t){
   if(!ctx||!TN[t])return;const n=TN[t],now=ctx.currentTime,on=k=>tfxOn(t,k),a=k=>tAmt(t,k);
   n.out.gain.setTargetAtTime(Math.pow(10,tLvlDb(t)/20),now,0.02);/* LEVEL, always on */
@@ -919,7 +923,9 @@ function applyTrackFx(t){
   n.lo.Q.value=0.8;n.hi.Q.value=0.8;
   n.lb.gain.setTargetAtTime(on('LBST')?a('LBST')/100*12:0,now,0.02);/* low boost: up to +12 dB below about 110 Hz */
   n.hb.gain.setTargetAtTime(on('HBST')?a('HBST')/100*12:0,now,0.02);/* high boost: up to +12 dB above about 6 kHz */
-  n.vs.gain.setTargetAtTime(on('VERB')?a('VERB')/100:0,now,0.02);
+  n.vs.gain.setTargetAtTime(on('VERB')?a('VERB')/100:0,now,0.02);verbLink();
+  /* a track's echo loop is only kept running while its DLY is on (and for its tail after) */
+  clearTimeout(n.eT);if(on('DLY')){if(!n.eOn){n.de.connect(n.out);n.eOn=true;}}else if(n.eOn)n.eT=setTimeout(()=>{if(!tfxOn(t,'DLY')&&n.eOn){try{n.de.disconnect(n.out);}catch(e){}n.eOn=false;}},8000);
   n.de.delayTime.setValueAtTime(Math.min(1.9,stepDur()*3),now);n.es.gain.setTargetAtTime(on('DLY')?a('DLY')/100*0.8:0,now,0.02);
 }
 function trigger(tr,pi,semi,t,live,vel){if(S.tv[tr]&&S.tv[tr].z>1.5)wantHi(pi,S.tv[tr].z);
@@ -1731,6 +1737,9 @@ function logoTile(w,h){w=Math.round(w);h=Math.round(h);if(logoT&&logoT.width===w
   g.translate(w/2,h/2);g.rotate(-Math.PI/6);g.fillStyle=COL.air;g.globalAlpha=0.09;
   for(let r=-Math.ceil(R/gy),i=0;r*gy<=R;r++,i++){const off=(r&1)?gx/2:0;for(let x=-R-gx+off;x<=R;x+=gx)g.fillText(txt,x,r*gy);}
   return logoT=c;}
+let lastStage=0,lastInput=0;
+addEventListener('pointerdown',()=>{lastInput=performance.now();},{passive:true,capture:true});
+addEventListener('pointermove',()=>{lastInput=performance.now();},{passive:true,capture:true});
 function loop(){
   requestAnimationFrame(loop);meters();duckAnim();bassLevel();strDraw();padHead();idleVids();
   const now=ctx?ctx.currentTime-psLat():0;/* with PITCH on the sound comes out a little later, so the picture waits for it */
@@ -1742,6 +1751,10 @@ function loop(){
     if(redraw)renderSteps();
     setPlayhead(pg===viewPage?ls%16:-1);
     if(u.s%4===0)metSwing(u.s/4);}
+  /* the video canvas: at most about 60 frames a second (120 Hz screens would draw it twice for nothing), and about 10 a second
+     when nothing is playing, sounding or being touched, since the picture is not changing then */
+  {const tn=performance.now(),busy=playing||exporting||tn-lastInput<1500||voices.some(l=>l.length)||(bassAll&&bassAll.length);
+    if(tn-lastStage<(busy?14:100))return;lastStage=tn;}
   const W=cv.width,H=cv.height;
   g2.globalAlpha=1;
   if(fx.ECHO){g2.fillStyle='rgba(49,48,67,0.16)';g2.fillRect(0,0,W,H);g2.globalAlpha=0.5;}
