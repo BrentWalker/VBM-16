@@ -360,6 +360,10 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 #dkPick .dkG button:disabled{opacity:.25}
 #dkPick button.on{background-color:var(--air);color:var(--ink);box-shadow:inset 0 0 0 2px var(--air)}
 #dkPick .dkG button.on{box-shadow:inset 0 0 0 3px var(--air)}
+/* pads sounding right now light up while you pick, and so does their bank */
+#dkPick .dkG button,#dkPick .dkB button{position:relative}
+#dkPick .dkG button.hit::after,#dkPick .dkB button.hit::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--fire);opacity:.55;pointer-events:none}
+#dkPick .dkB button.hit::after{opacity:.4}
 #duckPop .dtxt{flex:1;display:flex;flex-direction:column;gap:2px;font-size:12px}
 #duckPop .dtxt b{letter-spacing:.14em;color:var(--air)}
 #duckPop{max-height:calc(100vh - 20px);overflow-y:auto}
@@ -652,7 +656,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.8.0</div>
+    <div class="ver">VBM-16 · VERSION 0.8.1</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1623,16 +1627,23 @@ function duckStart(){
   renderTfx();renderPads();
 }
 let dkBank=0;
-function duckPick(){const box=$('dkPick');if(!box)return;box.innerHTML='';
+function duckPick(){const box=$('dkPick');if(!box)return;box.innerHTML='';dkHitKey='';
   if(duckStep===1){const row=document.createElement('div');row.className='dkT';const tr=duckTracks();row.style.gridTemplateColumns='repeat('+tr.length+',1fr)';
     tr.forEach(t=>{const b=document.createElement('button');b.textContent=TL[t];b.style.borderBottomColor=TCOL[t];b.classList.toggle('on',duckSel.includes(t));b.onclick=()=>duckTrack(t);row.appendChild(b);});box.appendChild(row);return;}
   const bk=document.createElement('div');bk.className='dkB';bk.style.gridTemplateColumns='repeat('+NB+',1fr)';
-  for(let k=0;k<NB;k++){const b=document.createElement('button');b.textContent=k+1;b.classList.toggle('on',k===dkBank);b.onclick=()=>{dkBank=k;duckPick();};bk.appendChild(b);}
+  for(let k=0;k<NB;k++){const b=document.createElement('button');b.textContent=k+1;b.dataset.bk=k;b.classList.toggle('on',k===dkBank);b.onclick=()=>{dkBank=k;duckPick();};bk.appendChild(b);}
   const g=document.createElement('div');g.className='dkG';
   for(let i=0;i<16;i++){const pi=dkBank*16+i,p=pads[pi],b=document.createElement('button');b.textContent=padLabel(pi);b.disabled=!p;
     if(p&&p.thumb)b.style.backgroundImage='linear-gradient(rgba(49,48,67,.45),rgba(49,48,67,.45)),url('+p.thumb+')';
-    b.classList.toggle('on',duckPads.includes(pi));b.onclick=()=>duckPad(pi);g.appendChild(b);}
+    b.dataset.pi=pi;b.classList.toggle('on',duckPads.includes(pi));b.onclick=()=>duckPad(pi);g.appendChild(b);}
   box.appendChild(bk);box.appendChild(g);}
+/* while picking pads, show which ones are sounding (drawn with the picture, so it lines up with what you hear) */
+let dkHitKey='';
+function duckPlayInd(now){if(!duckMode||duckStep!==2||!ctx){if(dkHitKey){dkHitKey='';document.querySelectorAll('#dkPick .hit').forEach(b=>b.classList.remove('hit'));}return;}
+  const on=new Set();voices.forEach(l=>l.forEach(v=>{if(v.start<=now&&!v.released)on.add(v.pad);}));
+  const key=[...on].sort((a,b)=>a-b).join(',');if(key===dkHitKey)return;dkHitKey=key;
+  document.querySelectorAll('#dkPick .dkG button').forEach(b=>b.classList.toggle('hit',on.has(+b.dataset.pi)));
+  const bks=new Set([...on].map(pi=>Math.floor(pi/16)));document.querySelectorAll('#dkPick .dkB button').forEach(b=>b.classList.toggle('hit',bks.has(+b.dataset.bk)));}
 function duckMsg(){duckPick();const m=$('duckPop').querySelector('.dmsg'),ok=$('duckOk');
   if(duckStep===1){m.textContent=duckSel.length?'DUCK '+duckSel.map(x=>TL[x]).join(' + '):'PICK TRACKS';ok.textContent='OK';ok.disabled=!duckSel.length;}
   else{m.textContent=duckPads.length?'PADS '+duckPads.map(padLabel).join(', '):'PICK PADS';ok.textContent='DONE';ok.disabled=!duckPads.length;}}
@@ -1743,6 +1754,7 @@ addEventListener('pointermove',()=>{lastInput=performance.now();},{passive:true,
 function loop(){
   requestAnimationFrame(loop);meters();duckAnim();bassLevel();strDraw();padHead();idleVids();
   const now=ctx?ctx.currentTime-psLat():0;/* with PITCH on the sound comes out a little later, so the picture waits for it */
+  duckPlayInd(now);
   while(uiQ.length&&uiQ[0].t<=now){const u=uiQ.shift();bassStep(u);randBeat(u);
     let redraw=false;
     if(playing&&u.p!==editPat){editPat=u.p;viewPage=0;renderPats();redraw=true;}
