@@ -464,7 +464,12 @@ html.k12 .modal .mbox{background:#d6d7d2;color:#1d1e20}
 /* the 16 to 12 change: a big count and the new color dripping down the screen */
 #morph{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden}
 #morph .drip{position:absolute;top:0;height:0;border-radius:0 0 50% 50%/0 0 40px 40px;transition:height .9s cubic-bezier(.5,0,.2,1)}
-#morph .num{position:absolute;left:0;right:0;top:38%;text-align:center;font:800 min(42vw,200px)/1 ui-monospace,Menlo,monospace;letter-spacing:-.04em;transition:opacity .3s}
+#morph .drip{will-change:height}
+.forge .tnum{display:inline-block;font-weight:inherit;font-variant-numeric:tabular-nums}
+.forge.armed .tnum{color:var(--fire);text-shadow:0 0 6px currentColor,0 0 16px currentColor}
+.forge.armed .tnum.off{opacity:.18;text-shadow:none}
+.forge.armed .tnum.hit{animation:tHit .12s ease-out}
+@keyframes tHit{from{transform:scale(1.18)}to{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -472,7 +477,7 @@ html.k12 .modal .mbox{background:#d6d7d2;color:#1d1e20}
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge">VBM-<b class="tnum">16</b></span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -684,7 +689,7 @@ html.k12 .modal .mbox{background:#d6d7d2;color:#1d1e20}
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-12 LAB · VERSION 0.1.0</div>
+    <div class="ver">VBM-12 LAB · VERSION 0.1.1</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2725,19 +2730,34 @@ $('pmCancel').onclick=closePM;
 $('padMoveWin').addEventListener('click',e=>{if(e.target.id==='padMoveWin')closePM();});
 function setBank(b){bank=b;renderPads();renderSteps();}
 /* VBM-16 to VBM-12 and back: hold the title. The number counts 16 to 12 while the new colors drip down the screen */
-function applyMode(){const m=!!UI.m12;document.documentElement.classList.toggle('k12',m);document.querySelector('header .forge').textContent=m?'VBM-12':'VBM-16';
+function applyMode(){const m=!!UI.m12;document.documentElement.classList.toggle('k12',m);document.querySelector('header .forge .tnum').textContent=m?'12':'16';
   document.title=(m?'VBM-12':'VBM-16')+' LAB';document.querySelectorAll('#tpGrid .evenN span').forEach(x=>x.textContent='EVEN '+PPB());
   if(bank*16+PPB()<=selPad&&selPad%16>=PPB())selPad=bank*16;renderAll();}
 let morphing=false;
-function morph(){if(morphing)return;morphing=true;const to12=!UI.m12,col=to12?'#bfc0bb':'#313043',ink=to12?'#ff6a1a':'#ADCFDE';
-  const o=document.createElement('div');o.id='morph';const n=document.createElement('div');n.className='num';n.style.color=ink;n.textContent=to12?'16':'12';
-  const cols=9;for(let i=0;i<cols;i++){const d=document.createElement('div');d.className='drip';d.style.left=(i*100/cols-1)+'%';d.style.width=(100/cols+2)+'%';d.style.background=col;d.style.transitionDelay=(Math.random()*0.35).toFixed(2)+'s';o.appendChild(d);}
-  o.appendChild(n);document.body.appendChild(o);try{navigator.vibrate&&navigator.vibrate(20);}catch(e){}
-  const seq=to12?[15,14,13,12]:[13,14,15,16];seq.forEach((v,k)=>setTimeout(()=>{n.textContent=v;},170*(k+1)));
-  requestAnimationFrame(()=>requestAnimationFrame(()=>o.querySelectorAll('.drip').forEach(d=>d.style.height='118%')));
-  setTimeout(()=>{UI.m12=to12;saveUI();applyMode();},1250);
-  setTimeout(()=>{o.style.transition='opacity .45s';o.style.opacity='0';},1450);
-  setTimeout(()=>{o.remove();morphing=false;toast(to12?'VBM-12: 12 pads a bank.':'VBM-16: 16 pads a bank.',1600);},1950);}
+/* bomb timer: the title digits tick 16 to 12 (or 12 to 16), speeding up, then the new colors drip down */
+function tick(f,len,vol){try{initAudio();const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;o.type='square';o.frequency.value=f;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+len+0.02);}catch(e){}}
+function morph(){if(morphing)return;morphing=true;const to12=!UI.m12,col=to12?'#bfc0bb':'#313043';
+  const t=document.querySelector('header .forge'),d=t.querySelector('.tnum');t.classList.add('armed');
+  const seq=to12?[16,15,14,13,12]:[12,13,14,15,16],gaps=[0,520,420,320,230];let at=0;
+  const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
+  seq.forEach((v,k)=>{at+=gaps[k];const last=k===seq.length-1;
+    setTimeout(()=>{d.textContent=v;d.classList.remove('off','hit');void d.offsetWidth;d.classList.add('hit');
+      if(last){tick(1760,0.42,0.09);buzz(60);}else{tick(2400,0.05,0.07);buzz(12);
+        setTimeout(()=>d.classList.add('off'),Math.min(140,gaps[k+1]*0.45));}},at);});
+  /* at zero: the digits flash, then the drip */
+  const end=at+60;[0,90,180,270,360].forEach((ms,k)=>setTimeout(()=>d.classList.toggle('off',k%2===0),end+ms));
+  const dripAt=end+450;
+  setTimeout(()=>{d.classList.remove('off');
+    const o=document.createElement('div');o.id='morph';const cols=11;
+    for(let i=0;i<cols;i++){const c=document.createElement('div');c.className='drip';c.style.left=(i*100/cols-1)+'%';c.style.width=(100/cols+2)+'%';c.style.background=col;
+      c.style.transitionDuration=(0.7+Math.random()*0.5).toFixed(2)+'s';c.style.transitionDelay=(Math.random()*0.3).toFixed(2)+'s';o.appendChild(c);}
+    document.body.appendChild(o);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>o.querySelectorAll('.drip').forEach(c=>c.style.height='122%')));
+    setTimeout(()=>{t.classList.remove('armed');UI.m12=to12;saveUI();applyMode();},1150);
+    setTimeout(()=>{o.style.transition='opacity .45s';o.style.opacity='0';},1350);
+    setTimeout(()=>{o.remove();morphing=false;toast(to12?'VBM-12: 12 pads a bank.':'VBM-16: 16 pads a bank.',1600);},1850);
+  },dripAt);}
 {const t=document.querySelector('header .forge');let tm=null;t.style.cursor='pointer';
   t.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(tm);tm=setTimeout(morph,700);});
   ['pointerup','pointercancel','pointerleave'].forEach(ev=>t.addEventListener(ev,()=>clearTimeout(tm)));}
