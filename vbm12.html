@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="VBM-12">
 <meta name="theme-color" content="#313043">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon12-180.png">
+<link rel="icon" type="image/png" href="icon12-192.png">
 <link rel="manifest" href="vbm12.webmanifest">
 <title>VBM-12 LAB</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -689,7 +690,7 @@ html.k12 .modal .mbox{background:#d6d7d2;color:#1d1e20}
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-12 LAB · VERSION 0.1.1</div>
+    <div class="ver">VBM-12 LAB · VERSION 0.1.2</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -847,6 +848,7 @@ let viewPage=0,playPage=-1;
 let saveT=null;function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},400);}
 
 let UI={};try{UI=Object.assign(UI,JSON.parse(localStorage.getItem(KEY+'-ui')||'{}'));}catch(e){}
+UI.m12=false;/* always opens as VBM-16; hold the title to switch to VBM-12 */
 function saveUI(){try{localStorage.setItem(KEY+'-ui',JSON.stringify(UI));}catch(e){}}
 let pads=Array(NP).fill(null);const hasPads=()=>pads.some(Boolean);
 let bank=0;

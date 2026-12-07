@@ -1,4 +1,5 @@
 {
+  "id": "./vbm12.html",
   "name": "VBM-12 LAB by BeatSmith",
   "short_name": "VBM-12",
   "start_url": "./vbm12.html",
@@ -8,7 +9,8 @@
   "background_color": "#313043",
   "theme_color": "#313043",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+    {"src": "icon12-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon12-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon12-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ]
 }
