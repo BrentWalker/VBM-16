@@ -442,7 +442,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="row transport">
     <button id="bPlay" aria-label="Play"></button>
     <button id="bRec" aria-label="Record"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="currentColor" stroke="none"/></svg></button>
-    <div class="bpm"><button id="bpmDn">-</button><span id="bpmV">92</span><button id="bpmUp">+</button></div>
+    <div class="bpm"><button id="bpmDn">-</button><span id="bpmV">80</span><button id="bpmUp">+</button></div>
     <button id="bMet" aria-label="Metronome"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 3.5h5.6L19 20.5H5z"/><g id="metArm"><path d="M12 16.5V5.2"/><circle cx="12" cy="7.6" r="1.4" fill="currentColor"/></g><path d="M7.2 15.5h9.6"/></svg></button>
         <button id="bKeys" aria-label="Keys"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5.5" width="20" height="13" rx="2"/><path d="M7 5.5v13M12 5.5v13M17 5.5v13"/><rect x="5.6" y="5.5" width="2.8" height="7" fill="currentColor" stroke="none"/><rect x="10.6" y="5.5" width="2.8" height="7" fill="currentColor" stroke="none"/><rect x="15.6" y="5.5" width="2.8" height="7" fill="currentColor" stroke="none"/></svg></button>
     <button id="bView" aria-label="View"></button>
@@ -548,7 +548,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 
   <section class="panel" id="secGroove">
     <h3>GROOVE<i class="bStr" aria-hidden="true"><canvas id="bStrC"></canvas></i></h3>
-    <div class="ctl"><label>BPM</label><input type="range" id="gBpm" min="60" max="180" step="1" value="92"><output id="oBpm">92</output></div>
+    <div class="ctl"><label>BPM</label><input type="range" id="gBpm" min="60" max="180" step="1" value="80"><output id="oBpm">80</output></div>
     <div class="ctl"><label>SWING</label><input type="range" id="gSw" min="0" max="60" step="1" value="0"><output id="oSw">0%</output></div>
     <div class="row"><button id="gTap" class="tapB">TAP TEMPO</button><button id="gCount">COUNT IN</button></div>
   </section>
@@ -647,7 +647,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.8.4</div>
+    <div class="ver">VBM-16 · VERSION 0.8.5</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -703,7 +703,7 @@ function padDefaults(){const o={};for(const k in PAD_DEF)o[k]=Array(NP).fill(PAD
 const mkTrack=()=>Array(MAXST).fill(null);
 const mkPat=()=>Array.from({length:4},mkTrack);
 const mkPats=()=>Array.from({length:16},mkPat);
-const S={bpm:92,swing:0,format:'9:16',trackFx:[[],[],[],[]],trackFxOn:[true,true,true,true],patterns:mkPats(),patLen:Array(16).fill(1),chain:[],...padDefaults()};
+const S={bpm:80,swing:0,format:'9:16',trackFx:[[],[],[],[]],trackFxOn:[true,true,true,true],patterns:mkPats(),patLen:Array(16).fill(1),chain:[],...padDefaults()};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.patterns)Object.assign(S,j);}catch(e){}
 S.patterns.forEach(P=>P.forEach(t=>{while(t.length<MAXST)t.push(null);}));
 if(!Array.isArray(S.patLen)||S.patLen.length!==16)S.patLen=Array(16).fill(1);
@@ -3588,7 +3588,8 @@ if(Array.isArray(UI.order))UI.order.forEach(id=>{const el=$(id);if(el&&el.parent
 let pDrag=null;
 document.addEventListener('touchmove',e=>{if((pDrag&&pDrag.lifted)||(pd&&pd.armed))e.preventDefault();},{passive:false});
 document.querySelectorAll('section.panel[id]').forEach(sec=>{
-  sec.classList.toggle('min',!!UI[sec.id]);
+  /* first open: every panel but VIDEO starts folded */
+  sec.classList.toggle('min',sec.id in UI?!!UI[sec.id]:sec.id!=='secVid');
   const h3=sec.querySelector('h3');
   h3.addEventListener('click',()=>{if(sec._skipClick){sec._skipClick=false;return;}const m=!sec.classList.contains('min');sec.classList.toggle('min',m);UI[sec.id]=m;saveUI();});
   if(sec.id==='secVid'){
