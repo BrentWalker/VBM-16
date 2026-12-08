@@ -16,6 +16,8 @@
 :root{--ink:#313043;--slate:#424C60;--purple:#57556F;--earth:#7C5D48;--air:#ADCFDE;--fire:#DC7B78;--water:#7EB3D2;--w:#fff}
 header{display:flex;align-items:center;gap:6px;padding:2px 0 8px}
 .forge{flex:0 0 auto;font-weight:800;letter-spacing:.02em;font-size:clamp(24px,7.4vw,32px);line-height:1;color:var(--air);margin-right:4px}
+/* testing builds: the version, tiny, under the title */
+.forge{position:relative}.forge::after{content:attr(data-v);position:absolute;left:0;right:0;top:100%;margin-top:2px;text-align:center;font-size:8px;font-weight:600;letter-spacing:.14em;opacity:.4;pointer-events:none}
 .hic{background:var(--slate);color:var(--air)}
 .ur{font-size:18px;background:var(--slate)}
 #bExp{flex:1.7 1 0;font-size:12px;background:var(--fire);color:var(--ink);font-weight:700}
@@ -338,27 +340,40 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 #tfx button.duckPick{animation:duckBlink .6s steps(2,end) infinite}
 #tfx button.duckOn{background:var(--air)!important;color:var(--ink)}
 @keyframes duckBlink{50%{background:var(--fire);color:var(--ink)}}
-#duckPop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;background:var(--ink);border-radius:18px;padding:8px 10px 8px 6px;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 2px var(--air);width:min(94vw,420px);animation:duckIn .45s cubic-bezier(.3,1.6,.5,1);flex-wrap:wrap;max-height:calc(100vh - 20px);overflow-y:auto}
-#duckPop.bye{animation:duckOut .35s ease-in forwards}
-#duckPop .duck{width:64px;height:58px;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#313043}
-#duckPop .duck svg{width:100%;height:100%}
+#duckPop,#favPop{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;background:var(--ink);border-radius:18px;padding:8px 10px 8px 6px;box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 2px var(--air);width:min(94vw,420px);animation:duckIn .45s cubic-bezier(.3,1.6,.5,1);flex-wrap:wrap;max-height:calc(100vh - 20px);overflow-y:auto}
+#duckPop.bye,#favPop.bye{animation:duckOut .35s ease-in forwards}
+#duckPop .duck,#favPop .duck{width:64px;height:58px;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#313043}
+#duckPop .duck svg,#favPop .duck svg{width:100%;height:100%}
 /* the ducker picks right in its own box: tracks first, then pads (bank strip plus that bank's 16 pads) */
-#dkPick{flex:1 0 100%;display:flex;flex-direction:column;gap:6px}
-#dkPick .dkT,#dkPick .dkB{display:grid;gap:4px}
-#dkPick .dkT button{padding:10px 0;font-size:12px;font-weight:800;background:var(--slate);border-bottom:3px solid transparent}
-#dkPick .dkB button{padding:6px 0;font-size:10px;background:var(--slate)}
-#dkPick .dkG{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-#dkPick .dkG button{aspect-ratio:1.6;padding:0;font-size:10px;background:var(--slate) center/cover no-repeat}
-#dkPick .dkG button:disabled{opacity:.25}
-#dkPick button.on{background-color:var(--air);color:var(--ink);box-shadow:inset 0 0 0 2px var(--air)}
+#dkPick,#fvPick{flex:1 0 100%;display:flex;flex-direction:column;gap:6px}
+#dkPick .dkT,#dkPick .dkB,#fvPick .dkT,#fvPick .dkB{display:grid;gap:4px}
+#dkPick .dkT button,#fvPick .dkT button{padding:10px 0;font-size:12px;font-weight:800;background:var(--slate);border-bottom:3px solid transparent}
+#dkPick .dkB button,#fvPick .dkB button{padding:6px 0;font-size:10px;background:var(--slate)}
+#dkPick .dkG,#fvPick .dkG{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#dkPick .dkG button,#fvPick .dkG button{aspect-ratio:1.6;padding:0;font-size:10px;background:var(--slate) center/cover no-repeat}
+#dkPick .dkG button:disabled,#fvPick .dkG button:disabled{opacity:.25}
+#dkPick button.on,#fvPick button.on{background-color:var(--air);color:var(--ink);box-shadow:inset 0 0 0 2px var(--air)}
 #dkPick .dkG button.on{box-shadow:inset 0 0 0 3px var(--air)}
+/* favorites: a ring for a favorite, filled with a drawn star for a star */
+#fvPick .dkS{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#fvPick .dkS button{padding:7px 0;font-size:10px;font-weight:700;background:var(--slate)}
+#fvPick .dkS button.on{background:var(--air);color:var(--ink)}
+#fvPick .dkT button,#fvPick .dkG button{position:relative}
+#fvPick button.f1{box-shadow:inset 0 0 0 3px var(--air)}
+#fvPick button.f2{box-shadow:inset 0 0 0 3px var(--fire)}
+#fvPick .dkT button.f2{background:var(--fire);color:var(--ink)}
+#fvPick .st{position:absolute;top:3px;right:3px;width:11px;height:11px;color:var(--fire);pointer-events:none}
+#fvPick .dkT .st{color:var(--ink)}
+#favPop .eye{width:64px;height:58px;flex:0 0 auto;border-radius:12px;background:#313043;display:grid;place-items:center;color:var(--air)}
+#favPop .eye svg{width:40px;height:40px}
+#bView .fdot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--fire)}
 /* pads sounding right now light up while you pick, and so does their bank */
-#dkPick .dkG button,#dkPick .dkB button{position:relative}
-#dkPick .dkG button.hit::after,#dkPick .dkB button.hit::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--fire);opacity:.55;pointer-events:none}
-#dkPick .dkB button.hit::after{opacity:.4}
-#duckPop .dtxt{flex:1;display:flex;flex-direction:column;gap:2px;font-size:12px}
-#duckPop .dtxt b{letter-spacing:.14em;color:var(--air)}
-#duckPop>button{flex:0 0 auto;padding:10px 12px;font-size:11px}
+#dkPick .dkG button,#dkPick .dkB button,#fvPick .dkG button,#fvPick .dkB button{position:relative}
+#dkPick .dkG button.hit::after,#dkPick .dkB button.hit::after,#fvPick .dkG button.hit::after,#fvPick .dkB button.hit::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--fire);opacity:.55;pointer-events:none}
+#dkPick .dkB button.hit::after,#fvPick .dkB button.hit::after{opacity:.4}
+#duckPop .dtxt,#favPop .dtxt{flex:1;display:flex;flex-direction:column;gap:2px;font-size:12px}
+#duckPop .dtxt b,#favPop .dtxt b{letter-spacing:.14em;color:var(--air)}
+#duckPop>button,#favPop>button{flex:0 0 auto;padding:10px 12px;font-size:11px}
 #duckCard{margin-top:12px;padding-top:10px;border-top:1px solid rgba(173,207,222,.2)}
 #duckCard .dkHead{display:flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.1em}
 #duckCard .dkHead .dk{width:18px;height:18px;color:var(--air)}
@@ -435,7 +450,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.8.8">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -591,6 +606,8 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <g id="dkHead"><circle cx="16" cy="-30" r="20" fill="#ADCFDE"/><path d="M33-31c8-3 16-1 20 4-5 5-13 6-20 3z" fill="#DC7B78"/><circle cx="22" cy="-36" r="3.8" fill="#313043"/><circle cx="23.2" cy="-37.3" r="1.3" fill="#fff"/></g>
 </g></g><path d="M0 74q7.5-6 15 0t15 0 15 0 15 0 15 0 15 0 15 0 15 0V110H0z" fill="#7EB3D2"/></svg></div><div class="dtxt"><b>DUCKER</b><span class="dmsg"></span></div><button id="duckOk" class="hl">OK</button><button id="duckX" aria-label="Close ducker">CLOSE</button>
 <div id="dkPick"></div></div>
+<div id="favPop" class="hidden"><div class="eye"></div><div class="dtxt"><b>FAVORITES</b><span class="dmsg"></span></div><button id="favClr">CLEAR</button><button id="favOk" class="hl">DONE</button>
+<div id="fvPick"></div></div>
 <div id="padMoveWin" class="modal hidden">
   <div class="mbox sw">
     <div class="swT"><span>MOVE PAD</span></div>
@@ -647,7 +664,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.8.7</div>
+    <div class="ver">VBM-16 · VERSION 0.8.8</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -698,7 +715,7 @@ const TFX=[['DRV','DRV','DRIVE'],['LCUT','LCUT','LOW CUT'],['HCUT','HCUT','HIGH 
 const PAN_IV=[['4 BAR',64],['2 BAR',32],['1 BAR',16],['1/2',8],['1/4',4],['1/8',2],['1/16',1]];
 const panIv=v=>PAN_IV[Math.min(PAN_IV.length-1,Math.floor(v/100*PAN_IV.length))];
 const TFX_OLD={LOW:'HCUT',HIGH:'LCUT',ECHO:'DLY',DRIVE:'DRV',VERB:'VERB'};
-const PAD_DEF={padChoke:0,padSemi:0,padVol:1,padRev:false,padFi:0,padFo:0,padDecay:100,padMode:'one',padLoop:false,padFreeze:-1};
+const PAD_DEF={padChoke:0,padSemi:0,padVol:1,padRev:false,padFi:0,padFo:0,padDecay:100,padMode:'one',padLoop:false,padFreeze:-1,padFav:0};
 function padDefaults(){const o={};for(const k in PAD_DEF)o[k]=Array(NP).fill(PAD_DEF[k]);return o;}
 const mkTrack=()=>Array(MAXST).fill(null);
 const mkPat=()=>Array.from({length:4},mkTrack);
@@ -820,7 +837,9 @@ function saveVO(){UI.fit=VO.fit;UI.layout=VO.layout;UI.vfx=VO.fx;UI.tag=VO.tag;U
 /* video view: 'mix' gives every sounding pad screen space, 1 shows the latest hit, 4 gives each track a quarter */
 let view=[1,4,'mix','focus','rand'].includes(UI.view)?UI.view:'mix';
 /* RANDOM view: on the beat it jumps to a random mode (MIX with a random layout, FOCUS on a random track that plays, LATEST, or 4-up) */
-const rv={v:'mix',lay:'stack',t:0,last:0,bars:0};
+const rv={v:'mix',lay:'stack',t:0,last:0,bars:0,lvl:0};
+/* RANDOM favorites (saved with the session): speed, and a level per track (0 off, 1 favorite, 2 star); pads keep theirs in padFav */
+const fixRnd=()=>{const r=S.rnd&&typeof S.rnd==='object'?S.rnd:{};S.rnd={spd:['slow','med','fast'].includes(r.spd)?r.spd:'med',tf:[0,1,2,3].map(t=>[0,1,2].includes(r.tf&&r.tf[t])?r.tf[t]:0)};};fixRnd();
 let sources=[],curSrc=-1,srcSeq=0,edBusy=false;
 
 /* ---------- audio ---------- */
@@ -1667,6 +1686,46 @@ $('tfx').addEventListener('pointerdown',e=>{if(!duckMode)return;const b=e.target
 $('tfx').addEventListener('pointerup',e=>{if(duckMode)e.stopImmediatePropagation();},true);
 $('pads').addEventListener('pointerdown',e=>{if(!duckMode)return;const b=e.target.closest('.pad');if(!b)return;e.stopImmediatePropagation();e.preventDefault();duckPad(bank*16+padEls.indexOf(b));},true);
 $('duckX').onclick=()=>duckEnd('Ducker closed.');$('duckOk').onclick=duckOk;
+/* RANDOM favorites: hold the eye. Tap a track or pad once for a favorite, again for a star, again to clear */
+let favOpen=false,favBank=0,favUndo=false,fvHitKey='';
+const STAR='<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z" fill="currentColor"/></svg>';
+function favStart(){if(duckMode)duckEnd();favOpen=true;favBank=bank;favUndo=false;
+  const d=$('favPop');d.querySelector('.eye').innerHTML=ICON_EYE;d.classList.remove('hidden','bye');favRender();
+  try{navigator.vibrate&&navigator.vibrate([30,40,30]);}catch(_){}}
+function favEnd(){favOpen=false;fvHitKey='';const d=$('favPop');d.classList.add('bye');setTimeout(()=>d.classList.add('hidden'),350);renderTransport();}
+function favSet(fn){if(!favUndo){pushUndo('fav');favUndo=true;}fn();save();favRender();renderTransport();try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}}
+function favRender(){const box=$('fvPick');box.innerHTML='';fvHitKey='';
+  const sp=document.createElement('div');sp.className='dkS';
+  [['slow','SLOW'],['med','MED'],['fast','FAST']].forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.classList.toggle('on',S.rnd.spd===k);b.onclick=()=>favSet(()=>{S.rnd.spd=k;});sp.appendChild(b);});
+  const tr=document.createElement('div');tr.className='dkT';tr.style.gridTemplateColumns='repeat(4,1fr)';
+  [0,1,2,3].forEach(t=>{const b=document.createElement('button'),l=S.rnd.tf[t];b.innerHTML=TL[t]+(l===2?STAR:'');b.style.borderBottomColor=TCOL[t];b.classList.toggle('f1',l===1);b.classList.toggle('f2',l===2);
+    b.onclick=()=>favSet(()=>{S.rnd.tf[t]=(l+1)%3;});tr.appendChild(b);});
+  const bk=document.createElement('div');bk.className='dkB';bk.style.gridTemplateColumns='repeat('+NB+',1fr)';
+  for(let k=0;k<NB;k++){const b=document.createElement('button');b.textContent=k+1;b.dataset.bk=k;b.classList.toggle('on',k===favBank);
+    b.classList.toggle('f1',k!==favBank&&S.padFav.slice(k*16,k*16+16).some(x=>x));b.onclick=()=>{favBank=k;favRender();};bk.appendChild(b);}
+  const g=document.createElement('div');g.className='dkG';
+  for(let i=0;i<16;i++){const pi=favBank*16+i,p=pads[pi],l=S.padFav[pi]||0,b=document.createElement('button');b.innerHTML=padLabel(pi)+(l===2?STAR:'');b.disabled=!p&&!l;
+    if(p&&p.thumb)b.style.backgroundImage='linear-gradient(rgba(49,48,67,.45),rgba(49,48,67,.45)),url('+p.thumb+')';
+    b.dataset.pi=pi;b.classList.toggle('f1',l===1);b.classList.toggle('f2',l===2);b.onclick=()=>favSet(()=>{S.padFav[pi]=(l+1)%3;});g.appendChild(b);}
+  box.append(sp,tr,bk,g);
+  const nT=S.rnd.tf.filter(x=>x).length,nP=S.padFav.filter(x=>x).length;
+  $('favPop').querySelector('.dmsg').textContent=S.rnd.spd.toUpperCase()+' · '+(nT||nP?[nT?nT+' TRACK'+(nT>1?'S':''):'',nP?nP+' PAD'+(nP>1?'S':''):''].filter(Boolean).join(', '):'NO FAVORITES');
+  $('favClr').disabled=!nT&&!nP;}
+/* while it is open, pads sounding right now light up, and so does their bank */
+function favPlayInd(now){if(!favOpen||!ctx){if(fvHitKey){fvHitKey='';document.querySelectorAll('#fvPick .hit').forEach(b=>b.classList.remove('hit'));}return;}
+  const on=new Set();voices.forEach(l=>l.forEach(v=>{if(v.start<=now&&!v.released)on.add(v.pad);}));
+  const key=[...on].sort((a,b)=>a-b).join(',');if(key===fvHitKey)return;fvHitKey=key;
+  document.querySelectorAll('#fvPick .dkG button').forEach(b=>b.classList.toggle('hit',on.has(+b.dataset.pi)));
+  const bks=new Set([...on].map(pi=>Math.floor(pi/16)));document.querySelectorAll('#fvPick .dkB button').forEach(b=>b.classList.toggle('hit',bks.has(+b.dataset.bk)));}
+$('favOk').onclick=()=>{const on=anyFav();favEnd();
+  if(on&&view!=='rand'){view='rand';randView(true);UI.view=view;saveUI();renderTransport();toast('RND view on. Favorites get more screen time.',1800);}};
+$('favClr').onclick=()=>favSet(()=>{S.rnd.tf=[0,0,0,0];S.padFav=S.padFav.map(()=>0);});
+{let hT=0,held=false,x0=0,y0=0;const b=$('bView');
+  b.addEventListener('pointerdown',e=>{held=false;x0=e.clientX;y0=e.clientY;clearTimeout(hT);hT=setTimeout(()=>{held=true;favStart();},480);});
+  b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>10)clearTimeout(hT);});
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>clearTimeout(hT)));
+  b.addEventListener('click',e=>{if(held){held=false;e.stopImmediatePropagation();e.preventDefault();}},true);
+  b.addEventListener('contextmenu',e=>e.preventDefault());}
 /* duck settings: presets, a curve to drag, exact sliders, tempo sync */
 var duckCard=null;
 function openDuckCard(tr){duckCard=tr;$('duckCard').classList.remove('hidden');$('dkBy').textContent='DUCKED BY PAD'+(S.duckBy[tr[0]].length>1?'S ':' ')+S.duckBy[tr[0]].map(padLabel).join(', ');renderDuckCard();}
@@ -1745,7 +1804,7 @@ addEventListener('pointermove',()=>{lastInput=performance.now();},{passive:true,
 function loop(){
   requestAnimationFrame(loop);meters();duckAnim();bassLevel();strDraw();padHead();idleVids();
   const now=ctx?ctx.currentTime-psLat():0;/* with PITCH on the sound comes out a little later, so the picture waits for it */
-  duckPlayInd(now);
+  duckPlayInd(now);favPlayInd(now);
   while(uiQ.length&&uiQ[0].t<=now){const u=uiQ.shift();bassStep(u);randBeat(u);
     let redraw=false;
     if(playing&&u.p!==editPat){editPat=u.p;viewPage=0;renderPats();redraw=true;}
@@ -2084,16 +2143,30 @@ function bassDown(n){if(S.bass.quant&&!inScale(n))return null;audioReady();if(!c
 function bassUp(h){if(!h)return;if(ctx&&h.v&&bassV===h.v)bassEnd(h.v,ctx.currentTime,0.03);
   if(h.rec){const r=h.rec,b=nearestSched(),L=blen(r.p);let l=Math.round((b.t-r.g)/playStep());l=Math.max(1,Math.min(L,l));
     const c=S.bassPat[r.p][r.s];if(c&&c.n===h.n)c.l=l;if(bassRec===r)bassRec=null;save();renderBassLane();}}
-function randView(force){
-  const P=S.patterns[curPat]||[],playsT=[0,1,2,3].filter(t=>P[t]&&P[t].some(c=>cellEvs(c).length));
-  const r=Math.random(),opts=r<0.35?'mix':r<0.6?'focus':r<0.85?1:4;
-  if(!force&&opts===rv.v&&opts!=='mix'&&opts!=='focus')return randView(false);
+/* favorites: a track's level is its own, or the highest of the favored pads it plays in this pattern.
+   A favorite comes up 3 times as often as the rest, a star 6 times, and RANDOM stays on them longer */
+const FAV_W=[1,3,6],FAV_HOLD=[1,1.5,2];
+const anyFav=()=>S.rnd.tf.some(x=>x)||S.padFav.some(x=>x);
+function trackLvl(t,P){let l=S.rnd.tf[t]||0;if(P&&P[t])P[t].forEach(c=>cellEvs(c).forEach(ev=>{l=Math.max(l,S.padFav[ev.pad]||0);}));return l;}
+function randView(force,pickT){
+  const P=S.patterns[curPat]||[],playsT=[0,1,2,3].filter(t=>P[t]&&P[t].some(c=>cellEvs(c).length)),fav=anyFav();
+  const r=Math.random(),opts=pickT!=null?'focus':fav?(r<0.3?'mix':r<0.7?'focus':r<0.85?1:4):(r<0.35?'mix':r<0.6?'focus':r<0.85?1:4);
+  if(!force&&pickT==null&&opts===rv.v&&opts!=='mix'&&opts!=='focus')return randView(false);
   rv.v=opts;rv.lay=LAYOUTS[Math.floor(Math.random()*LAYOUTS.length)][0];
-  rv.t=playsT.length?playsT[Math.floor(Math.random()*playsT.length)]:selTrack;rv.last=performance.now();rv.bars=0;}
+  if(pickT!=null)rv.t=pickT;
+  else if(playsT.length){const w=playsT.map(t=>FAV_W[trackLvl(t,P)]);let k=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<w.length-1&&(k-=w[i])>0)i++;rv.t=playsT[i];}
+  else rv.t=selTrack;
+  rv.lvl=opts==='focus'?trackLvl(rv.t,P):0;rv.last=performance.now();rv.bars=0;}
 /* RANDOM only cuts on the first beat of a bar: never before the shortest hold, always by the longest,
    in between a coin toss each bar (about every 2 bars) */
 const RSPD={slow:[2,8,.35],med:[1,4,.5],fast:[1,2,.75]};
-function randBeat(u){if(view!=='rand'||u.s%16)return;rv.bars++;const [mn,mx,ch]=RSPD.med;
+function randBeat(u){if(view!=='rand'||u.s%4)return;
+  const [mn0,mx0,ch]=RSPD[S.rnd.spd]||RSPD.med,k=FAV_HOLD[rv.lvl],mn=Math.ceil(mn0*k),mx=Math.ceil(mx0*k);
+  /* cut on hit: a favored pad landing on a beat pulls RANDOM onto its track, once the shortest hold has passed */
+  if(rv.bars>=mn&&S.padFav.some(x=>x)){const P=S.patterns[u.p]||[];let best=-1,bl=0;
+    for(let t=0;t<4;t++){if(!P[t])continue;cellEvs(P[t][tIdx(u.p,t,u.s)]).forEach(ev=>{const l=S.padFav[ev.pad]||0;if(l>bl||(l&&l===bl&&Math.random()<.5)){bl=l;best=t;}});}
+    if(best>=0&&!(rv.v==='focus'&&rv.t===best)&&Math.random()<(bl>1?.9:.6)){randView(false,best);return;}}
+  if(u.s%16)return;rv.bars++;
   if(rv.bars>=mx||(rv.bars>=mn&&Math.random()<ch))randView(false);}
 function bassStep(u){if(!S.bass.on)return;const L=blen(u.p);bassPH=u.p===editPat?u.s%L:-1;
   if(playing&&bassPH>=0){const pg=Math.floor(bassPH/16);if(pg!==bassPage){bassPage=pg;}}renderBassLane();}
@@ -2722,7 +2795,7 @@ function renderChain(){
 function renderTransport(){
   $('bPlay').innerHTML=playing?ICON_STOP:ICON_PLAY;$('bPlay').classList.toggle('on',playing);$('bMet').classList.toggle('on',!!UI.metro);
   $('bRec').classList.toggle('on',recArm);$('bKeys').classList.toggle('on',keys);
-  $('bView').innerHTML=(view==='focus'?ICON_EYE_FOCUS:view==='rand'?ICON_EYE_ROLL:ICON_EYE)+'<span class="vb">'+(view==='mix'?'MIX':view==='focus'?TL[selTrack]:view==='rand'?'RND':view)+'</span>';$('bView').classList.toggle('focus',view==='focus');$('bpmV').textContent=S.bpm;$('gBpm').value=S.bpm;$('oBpm').textContent=S.bpm;
+  $('bView').innerHTML=(view==='focus'?ICON_EYE_FOCUS:view==='rand'?ICON_EYE_ROLL:ICON_EYE)+(anyFav()?'<span class="fdot"></span>':'')+'<span class="vb">'+(view==='mix'?'MIX':view==='focus'?TL[selTrack]:view==='rand'?'RND':view)+'</span>';$('bView').classList.toggle('focus',view==='focus');$('bpmV').textContent=S.bpm;$('gBpm').value=S.bpm;$('oBpm').textContent=S.bpm;
   $('gSw').value=Math.round(S.swing*100);$('oSw').textContent=Math.round(S.swing*100)+'%';$('eFmt').value=S.format;
 }
 /* ---------- pad looper: PAD EDIT shows the selected pad as a loop on its whole video, Loop Lock style.
@@ -3130,7 +3203,7 @@ $('bKill').onclick=stopAll;
 /* ---------- undo ---------- */
 const undoS=[],redoS=[];let lastPush={k:null,t:0};
 function snap(){return {tv:JSON.stringify(S.tv),duck:JSON.stringify(S.duckBy),duckCfg:JSON.stringify(S.duckCfg),pat:JSON.stringify(S.patterns),len:[...S.patLen],tlen:JSON.stringify(S.trkLen),skip:JSON.stringify(S.skip),chain:[...S.chain],
-  pp:JSON.stringify({trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze}),
+  pp:JSON.stringify({trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze,padFav:S.padFav,rnd:S.rnd}),
   bass:JSON.stringify({bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patLen:S.patLen}),
   pads:[...pads],srcs:sources.map(x=>({id:x.id,slip:x.slip||0})),srcList:[...sources]};}
 function pushUndo(k){
@@ -3139,7 +3212,7 @@ function pushUndo(k){
   lastPush={k,t:n};undoS.push(snap());if(undoS.length>60)undoS.shift();redoS.length=0;renderUndo();
 }
 function restore(x){
-  if(x.tv)S.tv=JSON.parse(x.tv);fixTv();if(x.duck)S.duckBy=JSON.parse(x.duck);if(x.duckCfg)S.duckCfg=JSON.parse(x.duckCfg);fixDuck();S.patterns=JSON.parse(x.pat);S.patLen=[...x.len];S.trkLen=x.tlen?JSON.parse(x.tlen):null;fixTrkLen();S.skip=x.skip?JSON.parse(x.skip):Array.from({length:16},()=>[]);S.chain=[...x.chain];Object.assign(S,JSON.parse(x.pp));if(x.bass)Object.assign(S,JSON.parse(x.bass));fixTrackFx();fixBass();for(let t=0;t<5;t++)applyTrackFx(t);
+  if(x.tv)S.tv=JSON.parse(x.tv);fixTv();if(x.duck)S.duckBy=JSON.parse(x.duck);if(x.duckCfg)S.duckCfg=JSON.parse(x.duckCfg);fixDuck();S.patterns=JSON.parse(x.pat);S.patLen=[...x.len];S.trkLen=x.tlen?JSON.parse(x.tlen):null;fixTrkLen();S.skip=x.skip?JSON.parse(x.skip):Array.from({length:16},()=>[]);S.chain=[...x.chain];Object.assign(S,JSON.parse(x.pp));fixRnd();fixPadArrays();if(x.bass)Object.assign(S,JSON.parse(x.bass));fixTrackFx();fixBass();for(let t=0;t<5;t++)applyTrackFx(t);
   pads=[...x.pads];pads.forEach(p=>{if(p)p.slipTarget=null;});
   /* undo brings back videos that PURGE UNUSED took out (it never takes away a video added since) */
   if(x.srcList)x.srcList.forEach(sc=>{if(!sources.includes(sc)){sources.push(sc);sc.stored=false;try{if(sc.video&&!sc.video.isConnected)$('vHold').appendChild(sc.video);}catch(e){}if(curSrc<0)curSrc=0;}});
@@ -3240,15 +3313,15 @@ async function padFromRecord(rec){
   const p={buf,rbuf:reverseOf(buf),cat:m.cat||'TONE',name:m.name||undefined,len,start:m.start||0,slip:m.slip||0,srcId:null,srcName:m.srcName,srcKey:m.srcKey||null,frames,fps:frames.length/len,thumb:thumbOf(frames[0],0.6)};
   return p;/* not cached: its blobs can point into an opened file or the phone's storage, which iPhone may stop letting us read later */
 }
-function stateJSON(){return {bpm:S.bpm,swing:S.swing,format:S.format,trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,tv:S.tv,duckBy:S.duckBy,duckCfg:S.duckCfg,mst:S.mst,bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patterns:S.patterns,patLen:S.patLen,trkLen:S.trkLen,skip:S.skip,chain:S.chain,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze};}
+function stateJSON(){return {bpm:S.bpm,swing:S.swing,format:S.format,trackFx:S.trackFx,trackFxOn:S.trackFxOn,trackFxAmt:S.trackFxAmt,tv:S.tv,duckBy:S.duckBy,duckCfg:S.duckCfg,mst:S.mst,bass:S.bass,bassPat:S.bassPat,bassLen:S.bassLen,patterns:S.patterns,patLen:S.patLen,trkLen:S.trkLen,skip:S.skip,chain:S.chain,padChoke:S.padChoke,padSemi:S.padSemi,padVol:S.padVol,padRev:S.padRev,padFi:S.padFi,padFo:S.padFo,padDecay:S.padDecay,padMode:S.padMode,padLoop:S.padLoop,padFreeze:S.padFreeze,padFav:S.padFav,rnd:S.rnd};}
 function applyState(st){
-  const keys=['bpm','swing','format','trackFx','trackFxOn','trackFxAmt','tv','duckBy','duckCfg','mst','bass','bassPat','bassLen','patterns','patLen','trkLen','skip','chain','padChoke','padSemi','padVol','padRev','padFi','padFo','padDecay','padMode','padLoop','padFreeze'];
-  keys.forEach(k=>{if(st[k]!=null)S[k]=st[k];});
+  const keys=['bpm','swing','format','trackFx','trackFxOn','trackFxAmt','tv','duckBy','duckCfg','rnd','mst','bass','bassPat','bassLen','patterns','patLen','trkLen','skip','chain','padChoke','padSemi','padVol','padRev','padFi','padFo','padDecay','padMode','padLoop','padFreeze','padFav'];
+  S.rnd=null;S.padFav=null;keys.forEach(k=>{if(st[k]!=null)S[k]=st[k];});
   fixPadArrays();loopMigrate();
   S.patterns.forEach(P=>P.forEach(t=>{while(t.length<MAXST)t.push(null);}));
   if(!Array.isArray(S.patLen)||S.patLen.length!==16)S.patLen=Array(16).fill(1);
   if(!Array.isArray(S.skip)||S.skip.length!==16)S.skip=Array.from({length:16},()=>[]);
-  fixTrkLen();fixTv();fixDuck();fixMst();applyMst();renderMst();
+  fixTrkLen();fixTv();fixDuck();fixRnd();fixMst();applyMst();renderMst();
   fixPadArrays();fixTrackFx();fixBass();
   for(let t=0;t<5;t++)applyTrackFx(t);viewPage=0;save();applyFormat();
 }
@@ -3429,7 +3502,7 @@ function clearEverything(){
   if(duckMode)duckEnd();
   if(ctx){const now=ctx.currentTime;bassAll.forEach(v=>bassEnd(v,now,0.02));}
   S.bass={...BASS_DEF};S.bassPat=null;S.bassLen=null;fixBass();bassPage=0;bassLastN=null;
-  S.trackFx=null;S.trackFxOn=null;S.trackFxAmt=null;fixTrackFx();S.duckBy=null;S.duckCfg=null;fixDuck();
+  S.trackFx=null;S.trackFxOn=null;S.trackFxAmt=null;fixTrackFx();S.duckBy=null;S.duckCfg=null;fixDuck();S.rnd=null;fixRnd();if(favOpen)favEnd();
   for(let t=0;t<5;t++)applyTrackFx(t);renderTfx();
   S.mst={...MST_DEF};applyMst();renderMst();
   muted.fill(false);solo=null;renderTracks();renderBass();
