@@ -469,7 +469,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.2">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.3">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -651,7 +651,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="tvH">PLACE IN MIX</div><div class="tvGrid" id="tvPos"></div>
     <div class="tvH">FX</div><div class="tvGrid c5" id="tvFx"></div>
     <div class="tvH">BLEND</div><div class="tvGrid c3" id="tvBlend"></div>
-    <div class="ctl"><label>OPACITY</label><input type="range" id="tvOp" min="10" max="100" step="1"><output id="tvOpV"></output></div>
+    <div class="ctl"><label>OPACITY</label><input type="range" id="tvOp" min="10" max="100" step="1" value="100"><output id="tvOpV"></output></div>
     <div class="row"><button id="tvReset">RESET FRAME</button><button id="tvDone" class="hl">DONE</button></div>
   </div>
 </div>
@@ -670,9 +670,9 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="dkHead"><svg class="dk" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="8.5" ry="5.5" fill="currentColor"/><circle cx="15.5" cy="8" r="4.5" fill="currentColor"/><path d="M19.5 8.2l4-0.4-3.8 2.4z" fill="#DC7B78"/></svg><b>DUCK</b><span id="dkBy"></span></div>
     <div class="dkH">SHAPE</div><div class="dkRow" id="dkPre"></div>
     <canvas id="dkCurve"></canvas>
-    <div class="ctl"><label>DEPTH</label><input type="range" id="dkDepth" min="0" max="100" step="1"><output id="dkDepthV"></output></div>
-    <div class="ctl"><label>HOLD</label><input type="range" id="dkHold" min="0" max="200" step="1"><output id="dkHoldV"></output></div>
-    <div class="ctl"><label>RELEASE</label><input type="range" id="dkRel" min="20" max="1000" step="5"><output id="dkRelV"></output></div>
+    <div class="ctl"><label>DEPTH</label><input type="range" id="dkDepth" min="0" max="100" step="1" value="85"><output id="dkDepthV"></output></div>
+    <div class="ctl"><label>HOLD</label><input type="range" id="dkHold" min="0" max="200" step="1" value="30"><output id="dkHoldV"></output></div>
+    <div class="ctl"><label>RELEASE</label><input type="range" id="dkRel" min="20" max="1000" step="5" value="260"><output id="dkRelV"></output></div>
     <div class="dkH">SYNC RELEASE TO THE BEAT</div><div class="dkRow" id="dkSync"></div>
     <div class="dkRow"><button id="dkRemove">REMOVE DUCK</button></div>
   </div>
@@ -683,7 +683,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.2</div>
+    <div class="ver">VBM-16 · VERSION 0.9.3</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2239,7 +2239,6 @@ function buildBass(){
   /* TUNE: up to half a semitone either way; a held note follows while you slide, double tap the number to reset */
   $('bTune').oninput=e=>{pushUndo('btune');S.bass.tune=+e.target.value;save();$('oBTune').textContent=tuneTxt();
     if(ctx&&bassV&&!bassV.done){const f=440*Math.pow(2,(bassV.n-69+S.bass.tune/100)/12);bassV.src.forEach(o=>{if(o.frequency&&o.frequency.value>20)o.frequency.setTargetAtTime(o.type==='triangle'?f*2:f,ctx.currentTime,0.02);});}};
-  {let lt=0;$('oBTune').addEventListener('pointerdown',()=>{const n=performance.now();if(n-lt<320){pushUndo();S.bass.tune=0;save();renderBass();}lt=n;});}
   holdToClear($('bClr'),700,()=>{pushUndo();S.bassPat[editPat]=[];save();renderBassLane();});
   const setBassMode=m=>{bassMode=bassMode===m?null:m;$('bVel').classList.toggle('on',bassMode==='vel');$('bTn').classList.toggle('on',bassMode==='tune');$('secBass').classList.toggle('vMode',!!bassMode);};
   $('bVel').onclick=()=>setBassMode('vel');$('bTn').onclick=()=>setBassMode('tune');
@@ -2277,6 +2276,7 @@ function openBassTune(i){const c=S.bassPat[editPat][i];if(!c)return;
     const mv=m=>setX(m.clientX),up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();};
     tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);});
   {let lt=0;out.addEventListener('pointerdown',()=>{const n=performance.now();if(n-lt<320){delete c.t;save();show();renderBassLane();}lt=n;});}
+  {let lt=0;tr.addEventListener('pointerdown',()=>{const n=performance.now();if(n-lt<320){delete c.t;save();show();renderBassLane();lt=0;}else lt=n;});}
   show();box.appendChild(w);}
 function bassEditStep(i){const c=S.bassPat[editPat][i];if(!c)return;
   const notes=[];for(let n=bassLow();n<=bassLow()+12;n++)if(!S.bass.quant||inScale(n))notes.push(n);
@@ -2490,8 +2490,10 @@ function velSlider(box,label,col,get,set,end){const w=document.createElement('di
   pn.textContent=label;fl.style.background=col;pn.style.color=lightCol(col)?COL.ink:'#fff';
   const show=()=>{const v=get();fl.style.height=v+'%';tp.style.bottom='calc('+v+'% - 2px)';out.textContent=v;};
   const setY=y=>{const r=tr.getBoundingClientRect();let v=Math.round((1-(y-r.top)/r.height)*100);v=Math.max(1,Math.min(100,v));set(v>=100?null:v);show();};
-  tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{tr.setPointerCapture(e.pointerId);}catch(_){}setY(e.clientY);
-    const mv=m=>setY(m.clientY),up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();if(end)end();};
+  let lt=0;
+  tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{tr.setPointerCapture(e.pointerId);}catch(_){}
+    const n=performance.now();if(n-lt<320){lt=0;set(null);show();save();return;}lt=n;setY(e.clientY);
+    const mv=m=>{lt=0;setY(m.clientY);},up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();if(end)end();};
     tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);});
   show();box.appendChild(w);}
 function openVel(gi){const row=S.patterns[editPat][selTrack],evs=cellEvs(row[gi]);if(!evs.length)return;
@@ -2642,12 +2644,12 @@ function renderTfx(){
   const box=$('tfxAmts');if(!box)return;box.innerHTML='';
   const slid=(t,k,lab,fmt,undo)=>{const row=document.createElement('div');row.className='ctl';
     row.innerHTML='<label>'+lab+'</label><input type="range" min="0" max="100" step="1"><output></output>';
-    const inp=row.querySelector('input'),out=row.querySelector('output');inp.value=tAmt(t,k);const show=()=>{out.textContent=fmt(tAmt(t,k));};
+    const inp=row.querySelector('input'),out=row.querySelector('output');inp.defaultValue=k==='PANR'?36:50;inp.value=tAmt(t,k);const show=()=>{out.textContent=fmt(tAmt(t,k));};
     inp.oninput=()=>{pushUndo(undo+t+k);S.trackFxAmt[t][k]=+inp.value;save();applyTrackFx(t);show();};show();return row;};
   S.trackFx[tfxEdit].forEach(k=>{const t=tfxEdit,d=TFX.find(x=>x[0]===k),row=document.createElement('div');row.className='ctl';
     if(k==='PAN'){row.className='ctl2';row.append(slid(t,'PANR','RATE',v=>panIv(v)[0],'tamt'),slid(t,'PAN','AMOUNT',v=>v+'%','tamt'));box.appendChild(row);return;}
     row.innerHTML='<label>'+d[2]+'</label><input type="range" min="0" max="100" step="1"><output></output>';
-    const inp=row.querySelector('input'),out=row.querySelector('output');inp.value=tAmt(t,k);
+    const inp=row.querySelector('input'),out=row.querySelector('output');inp.defaultValue=50;inp.value=tAmt(t,k);
     const show=()=>{const v=tAmt(t,k);out.textContent=k==='LCUT'?Math.round(40*Math.pow(2,v/100*5.3))+'Hz':k==='HCUT'?(20000*Math.pow(2,-v/100*5.3)/1000).toFixed(1)+'k':(k==='LBST'||k==='HBST')?'+'+(v/100*12).toFixed(1)+'dB':v+'%';};
     inp.oninput=()=>{pushUndo('tamt'+t+k);S.trackFxAmt[t][k]=+inp.value;save();applyTrackFx(t);show();};show();box.appendChild(row);});
   const lv=slid(tfxEdit,'LVL','LEVEL',v=>{const d=(v-50)*0.24;return (d>0?'+':'')+d.toFixed(1)+'dB';},'tlvl');lv.classList.add('tlvl');box.appendChild(lv);
@@ -3085,6 +3087,12 @@ document.addEventListener('contextmenu',e=>{if(!isText(e.target))e.preventDefaul
    The phone's own slider is switched off (it moved the knob too, so the two fought and the knob jumped back and forth);
    that also stops the page scrolling by itself, so an up or down move scrolls it here, with a little glide when you let go */
 document.addEventListener('touchstart',e=>{const r=e.target;if(r instanceof HTMLInputElement&&r.type==='range')e.preventDefault();},{passive:false,capture:true});
+/* every slider: a double tap on it, or on its number, puts it back to its default */
+function resetRange(r){if(r._reset){r._reset();return;}r.value=r.defaultValue;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}));
+  try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}}
+document.addEventListener('dblclick',e=>{const r=e.target;if(r instanceof HTMLInputElement&&r.type==='range'&&!r.disabled)resetRange(r);});
+{let lt=0,lo=null;document.addEventListener('pointerdown',e=>{const o=e.target.closest&&e.target.closest('.ctl output');if(!o)return;
+  const r=o.parentElement.querySelector('input[type=range]');if(!r||r.disabled)return;const n=performance.now();if(lo===o&&n-lt<320){resetRange(r);lt=0;lo=null;}else{lt=n;lo=o;}});}
 const scrollerOf=el=>{for(let x=el.parentElement;x&&x!==document.body;x=x.parentElement){const o=getComputedStyle(x).overflowY;if((o==='auto'||o==='scroll')&&x.scrollHeight>x.clientHeight+1)return x;}return document.scrollingElement||document.documentElement;};
 document.addEventListener('pointerdown',e=>{const r=e.target;if(!(r instanceof HTMLInputElement)||r.type!=='range'||r.disabled||e.pointerType==='mouse')return;
   e.preventDefault();/* the slider waits to see which way the finger goes before it moves */
@@ -3102,7 +3110,8 @@ document.addEventListener('pointerdown',e=>{const r=e.target;if(!(r instanceof H
     ev.preventDefault();setFrom(ev.clientX);};
   const up=ev=>{if(ev.pointerId!==st.id)return;end();
     if(st.sc){let v=st.vy*16;const sc=st.sc,glide=()=>{if(Math.abs(v)<0.5)return;sc.scrollTop-=v;v*=0.94;requestAnimationFrame(glide);};if(performance.now()-st.lt<80)requestAnimationFrame(glide);return;}
-    if(!st.drag)setFrom(ev.clientX);r.dispatchEvent(new Event('change',{bubbles:true}));};
+    if(!st.drag){const n=performance.now();if(n-(r._lt||0)<320){r._lt=0;resetRange(r);return;}r._lt=n;setFrom(ev.clientX);}else r._lt=0;
+    r.dispatchEvent(new Event('change',{bubbles:true}));};
   addEventListener('pointermove',mv,{capture:true,passive:false});addEventListener('pointerup',up,true);addEventListener('pointercancel',scroll,true);
 },true);
 {const pops=[...document.querySelectorAll('.modal')],lock=()=>document.documentElement.classList.toggle('lock',pops.some(m=>!m.classList.contains('hidden')));
@@ -3311,6 +3320,7 @@ $('pFi').oninput=e=>setPadParam('padFi',+e.target.value,'fade in '+e.target.valu
 $('pFo').oninput=e=>setPadParam('padFo',+e.target.value,'fade out '+e.target.value+' ms','fo');
 $('pDec').oninput=e=>setPadParam('padDecay',+e.target.value,'decay '+e.target.value+'%','dec');
 $('pFrzPos').oninput=e=>setPadParam('padFreeze',+e.target.value,'freeze at '+e.target.value+'%','frz');
+$('pFrzPos')._reset=()=>{$('pFrzPos').value=0;setPadParam('padFreeze',-1,'freeze off');};
 const frzTog=()=>{const v=S.padFreeze[selPad]>=0?-1:+$('pFrzPos').value;setPadParam('padFreeze',v,'freeze '+(v>=0?'on':'off'));};
 $('pFrz').onclick=frzTog;bankBtn($('pFrz'),frzTog);
 
