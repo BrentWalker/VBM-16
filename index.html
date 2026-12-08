@@ -469,7 +469,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.1">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.2">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -683,7 +683,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.1</div>
+    <div class="ver">VBM-16 · VERSION 0.9.2</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2264,21 +2264,11 @@ function buildBass(){
 /* bass velocity: the same VELOCITY window as the sequencer, one slider for the note on that step */
 let bassMode=null;/* 'vel' or 'tune': a tap on a note opens its window */
 function openBassVel(i){const c=S.bassPat[editPat][i];if(!c)return;
-  $('velTitle').textContent='VELOCITY · BASS STEP '+(i%16+1)+(S.bassLen[editPat]>1?' BAR '+(Math.floor(i/16)+1):'');
-  const box=$('velSl');box.innerHTML='';pushUndo();const col=COL.air,w=document.createElement('div');w.className='vsl';
-  w.innerHTML='<output></output><div class="tr"><div class="fl"></div><div class="tp"></div><b class="pn">'+noteName(c.n)+'</b></div>';
-  const tr=w.querySelector('.tr'),fl=w.querySelector('.fl'),tp=w.querySelector('.tp'),out=w.querySelector('output'),pn=w.querySelector('.pn');fl.style.background=col;pn.style.color=lightCol(col)?COL.ink:'#fff';
-  const show=()=>{const v=c.v==null?100:c.v;fl.style.height=v+'%';tp.style.bottom='calc('+v+'% - 2px)';out.textContent=v;};
-  const setY=y=>{const r=tr.getBoundingClientRect();let v=Math.round((1-(y-r.top)/r.height)*100);v=Math.max(1,Math.min(100,v));if(v>=100)delete c.v;else c.v=v;show();renderBassLane();};
-  tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{tr.setPointerCapture(e.pointerId);}catch(_){}setY(e.clientY);
-    const mv=m=>setY(m.clientY),up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();
-      if(!playing&&ctx){audioReady();bassNote(c.n,ctx.currentTime+0.01,Math.min(0.5,playStep()*1.5),c.v,c.t);}};
-    tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);});
-  show();box.appendChild(w);$('velWin').classList.remove('hidden');}
+  const box=velPop('VELOCITY · BASS STEP '+(i%16+1)+(S.bassLen[editPat]>1?' BAR '+(Math.floor(i/16)+1):''));
+  velSlider(box,noteName(c.n),COL.air,()=>c.v==null?100:c.v,v=>{if(v==null)delete c.v;else c.v=v;renderBassLane();});}
 /* bass note tune: the same window with one horizontal slider, -50 to +50 cents on top of the track's TUNE. Double tap the number for 0 */
 function openBassTune(i){const c=S.bassPat[editPat][i];if(!c)return;
-  $('velTitle').textContent='TUNE · BASS STEP '+(i%16+1)+(S.bassLen[editPat]>1?' BAR '+(Math.floor(i/16)+1):'');
-  const box=$('velSl');box.innerHTML='';pushUndo();const w=document.createElement('div');w.className='hsl';
+  const box=velPop('TUNE · BASS STEP '+(i%16+1)+(S.bassLen[editPat]>1?' BAR '+(Math.floor(i/16)+1):'')),w=document.createElement('div');w.className='hsl';
   w.innerHTML='<div class="tr"><div class="mid"></div><div class="fl"></div><div class="tp"></div><b class="pn">'+noteName(c.n)+'</b></div><output></output>';
   const tr=w.querySelector('.tr'),fl=w.querySelector('.fl'),tp=w.querySelector('.tp'),out=w.querySelector('output');
   const show=()=>{const v=c.t||0;fl.style.left=(50+Math.min(0,v))+'%';fl.style.width=Math.abs(v)+'%';tp.style.left=(50+v)+'%';out.textContent=(v>0?'+':'')+v+' c';};
@@ -2287,7 +2277,7 @@ function openBassTune(i){const c=S.bassPat[editPat][i];if(!c)return;
     const mv=m=>setX(m.clientX),up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();};
     tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);});
   {let lt=0;out.addEventListener('pointerdown',()=>{const n=performance.now();if(n-lt<320){delete c.t;save();show();renderBassLane();}lt=n;});}
-  show();box.appendChild(w);$('velWin').classList.remove('hidden');}
+  show();box.appendChild(w);}
 function bassEditStep(i){const c=S.bassPat[editPat][i];if(!c)return;
   const notes=[];for(let n=bassLow();n<=bassLow()+12;n++)if(!S.bass.quant||inScale(n))notes.push(n);
   openPick('NOTE',notes.map(n=>[noteName(n),()=>{pushUndo();c.n=n;bassLastN=n;save();renderBassLane();
@@ -2491,20 +2481,24 @@ function setStepMode(m){stepMode=stepMode===m?null:m;if(stepMode!=='nudge')nudSe
   $('secSeq').classList.toggle('vMode',stepMode==='vel');$('secSeq').classList.toggle('eMode',stepMode==='erase');}
 function eraseStep(gi){const row=S.patterns[editPat][selTrack],evs=cellEvs(row[gi]);if(!evs.length)return;
   pushUndo();row[gi]=packCell(evs.slice(0,-1).map(e=>({...e})));if(!row[gi])nudSel.delete(gi);save();renderSteps();renderPats();}
+/* the VELOCITY window (also used by the bass's V and tuning fork): set its title, clear it, one undo step for the visit */
+function velPop(title){$('velTitle').textContent=title;const box=$('velSl');box.innerHTML='';pushUndo();$('velWin').classList.remove('hidden');return box;}
+/* one upright velocity slider, 1 to 100 (100 is stored as no value) */
+function velSlider(box,label,col,get,set,end){const w=document.createElement('div');w.className='vsl';
+  w.innerHTML='<output></output><div class="tr"><div class="fl"></div><div class="tp"></div><b class="pn"></b></div>';
+  const tr=w.querySelector('.tr'),fl=w.querySelector('.fl'),tp=w.querySelector('.tp'),out=w.querySelector('output'),pn=w.querySelector('.pn');
+  pn.textContent=label;fl.style.background=col;pn.style.color=lightCol(col)?COL.ink:'#fff';
+  const show=()=>{const v=get();fl.style.height=v+'%';tp.style.bottom='calc('+v+'% - 2px)';out.textContent=v;};
+  const setY=y=>{const r=tr.getBoundingClientRect();let v=Math.round((1-(y-r.top)/r.height)*100);v=Math.max(1,Math.min(100,v));set(v>=100?null:v);show();};
+  tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{tr.setPointerCapture(e.pointerId);}catch(_){}setY(e.clientY);
+    const mv=m=>setY(m.clientY),up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();if(end)end();};
+    tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);});
+  show();box.appendChild(w);}
 function openVel(gi){const row=S.patterns[editPat][selTrack],evs=cellEvs(row[gi]);if(!evs.length)return;
-  $('velTitle').textContent='VELOCITY · '+TL[selTrack]+' STEP '+(gi%16+1)+(tbars(editPat,selTrack)>1?' BAR '+(Math.floor(gi/16)+1):'');
-  const box=$('velSl');box.innerHTML='';pushUndo();
-  evs.forEach(ev=>{const p=pads[ev.pad],c0=p?CATS[p.cat].c:COL.air,col=c0===COL.ink?COL.air:c0,w=document.createElement('div');w.className='vsl';
-    w.innerHTML='<output></output><div class="tr"><div class="fl"></div><div class="tp"></div><b class="pn">'+(Math.floor(ev.pad/16)===bank?String(ev.pad%16+1):padLabel(ev.pad))+'</b></div>';
-    const tr=w.querySelector('.tr'),fl=w.querySelector('.fl'),tp=w.querySelector('.tp'),out=w.querySelector('output'),pn=w.querySelector('.pn');fl.style.background=col;pn.style.color=lightCol(col)?COL.ink:'#fff';
-    const show=()=>{const v=ev.v==null?100:ev.v;fl.style.height=v+'%';tp.style.bottom='calc('+v+'% - 2px)';out.textContent=v;};
-    const setY=y=>{const r=tr.getBoundingClientRect();let v=Math.round((1-(y-r.top)/r.height)*100);v=Math.max(1,Math.min(100,v));if(v>=100)delete ev.v;else ev.v=v;show();renderSteps();};
-    tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{tr.setPointerCapture(e.pointerId);}catch(_){}setY(e.clientY);
-      const mv=m=>setY(m.clientY),up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();
-        if(!playing&&ctx){trigger(selTrack,ev.pad,ev.semi,ctx.currentTime+0.01,true,ev.v);}};
-      tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);});
-    show();box.appendChild(w);});
-  $('velWin').classList.remove('hidden');}
+  const box=velPop('VELOCITY · '+TL[selTrack]+' STEP '+(gi%16+1)+(tbars(editPat,selTrack)>1?' BAR '+(Math.floor(gi/16)+1):''));
+  evs.forEach(ev=>{const p=pads[ev.pad],c0=p?CATS[p.cat].c:COL.air,col=c0===COL.ink?COL.air:c0;
+    velSlider(box,Math.floor(ev.pad/16)===bank?String(ev.pad%16+1):padLabel(ev.pad),col,()=>ev.v==null?100:ev.v,
+      v=>{if(v==null)delete ev.v;else ev.v=v;renderSteps();},()=>{if(!playing&&ctx)trigger(selTrack,ev.pad,ev.semi,ctx.currentTime+0.01,true,ev.v);});});}
 function tapStep(s){
   if(skipEdit>=0){toggleSkip(s);return;}
   initAudio();if(!hasPads())return;
