@@ -171,6 +171,11 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .blane button.nt{background:var(--w);color:var(--ink);font-weight:800}
 .blane button.tl{background:rgba(255,255,255,.32);border-radius:0}
 .blane button.ph{box-shadow:inset 0 0 0 2px var(--air)}
+/* bass velocity: V lights up like the sequencer's, the steps get the same dashed outline, softer notes show a bar */
+#bVel{flex:0 0 auto;min-width:44px;font-weight:800}#bVel.on{background:var(--water);color:var(--ink)}
+.blane button{position:relative}
+#secBass.vMode .blane button::before{content:"";position:absolute;inset:2px;border:1.5px dashed var(--water);border-radius:3px;pointer-events:none;opacity:.9}
+.blane button.vl::after{content:"";position:absolute;left:3px;bottom:3px;height:3px;width:calc((100% - 6px) * var(--v));border-radius:2px;background:currentColor;opacity:.75}
 .fx button{font-size:9px;padding:10px 0;background:var(--purple)}
 .fx button.fon{background:var(--air);color:var(--ink)}
 .fx button.latch{background:var(--fire);color:var(--ink)}
@@ -451,7 +456,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.8.9">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.0">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -573,7 +578,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="row"><button id="bKey" class="val">KEY</button><button id="bOctD">OCT -</button><button id="bOct" class="val">C2</button><button id="bOctU">OCT +</button><button id="bQuant">SCALE</button></div>
     <div class="bkeys" id="bsKeys"></div>
     <div class="blane" id="bLane"></div>
-    <div class="row"><button id="bBars">1 BAR</button><button id="bPg">1/1</button><button id="bMute">MUTE</button><button id="bClr">CLEAR</button></div>
+    <div class="row"><button id="bBars">1 BAR</button><button id="bPg">1/1</button><button id="bMute">MUTE</button><button id="bVel" class="smode">V</button><button id="bClr">CLEAR</button></div>
     <div class="ctl"><label>LEVEL</label><input type="range" id="bVol" min="0" max="100" step="1" value="80"><output id="oBVol">80</output></div>
     <div class="ctl"><label>TUNE</label><input type="range" id="bTune" min="-50" max="50" step="1" value="0"><output id="oBTune">0</output></div>
   </section>
@@ -665,7 +670,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.8.9</div>
+    <div class="ver">VBM-16 · VERSION 0.9.0</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1065,7 +1070,7 @@ function scheduleStep(s,t){
   }
   /* secret bass track: a note can hold for several steps; the one being played live right now is not played twice */
   if(S.bass.on&&!muted[4]){const bs=s%blen(curPat),c=S.bassPat[curPat][bs];
-    if(c&&!(bassRec&&bassRec.p===curPat&&bassRec.s===bs))bassNote(c.n,t,Math.max(0.03,c.l*playStep()-0.004));}
+    if(c&&!(bassRec&&bassRec.p===curPat&&bassRec.s===bs))bassNote(c.n,t,Math.max(0.03,c.l*playStep()-0.004),c.v);}
   if(eraseDirty){eraseDirty=false;save();if(curPat===editPat)renderSteps();renderPats();}
   const e={s,t,p:curPat};uiQ.push(e);sched.push(e);if(sched.length>48)sched.shift();
 }
@@ -2004,9 +2009,9 @@ function fingerBuf(f){const sr=ctx.sampleRate,key=sr+':'+Math.round(f*100);if(fi
 let bassLastN=null,bassPage=0,bassPH=-1,bassLv=0,bassPk=0,bassZ=0;const bassBuf=new Float32Array(2048);
 const bassSat=(()=>{const c=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/2047*2-1;c[i]=Math.tanh(3.6*x)/Math.tanh(3.6);}return c;})();/* the 808's grit: hard enough to be heard on a phone speaker */
 /* one bass voice at a time: a new note cuts the last one; the 808 glides from a note that is still sounding */
-function bassNote(n,t,dur){
+function bassNote(n,t,dur,vel){
   if(!ctx||!trackG[4])return null;
-  const f=440*Math.pow(2,(n-69+(S.bass.tune||0)/100)/12),snd=S.bass.snd,vol=S.bass.vol/100*0.85,out=ctx.createGain(),src=[];
+  const f=440*Math.pow(2,(n-69+(S.bass.tune||0)/100)/12),snd=S.bass.snd,vol=S.bass.vol/100*0.85*velGain(vel),out=ctx.createGain(),src=[];
   const prev=bassV&&!bassV.done&&bassV.end>t?bassV:null;if(bassV)bassEnd(bassV,t,bassFade(bassV.f));
   const osc=(type,fq)=>{const o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(fq,t);src.push(o);return o;};
   let A=0.005,Rl=0.12;/* SUB and 808 fade out gently: on a phone speaker a quick fade of a deep note is heard as a click */
@@ -2176,7 +2181,8 @@ function renderBassLane(){
   if(bassPage>=pages)bassPage=0;$('bPg').textContent=(bassPage+1)+'/'+pages;
   /* which steps are held by an earlier note */
   const tail=new Array(L).fill(false);for(let i=0;i<L;i++){const c=row[i];if(c)for(let k=1;k<c.l&&i+k<L;k++){if(row[i+k])break;tail[i+k]=true;}}
-  [...lane.children].forEach((b,k)=>{const i=bassPage*16+k,c=row[i];b.className=c?'nt':tail[i]?'tl':'';b.textContent=c?noteName(c.n):'';b.classList.toggle('ph',i===bassPH);});
+  [...lane.children].forEach((b,k)=>{const i=bassPage*16+k,c=row[i];b.className=c?'nt':tail[i]?'tl':'';b.textContent=c?noteName(c.n):'';b.classList.toggle('ph',i===bassPH);
+    const lo=c&&c.v!=null&&c.v<100?c.v:100;b.classList.toggle('vl',lo<100);if(lo<100)b.style.setProperty('--v',lo/100);});
 }
 function renderBass(){
   const on=!!S.bass.on;$('secBass').classList.toggle('hidden',!on);renderTfx();if($('trkE'))$('trkE').classList.toggle('hidden',!on);if(!on)return;
@@ -2222,10 +2228,12 @@ function buildBass(){
     if(ctx&&bassV&&!bassV.done){const f=440*Math.pow(2,(bassV.n-69+S.bass.tune/100)/12);bassV.src.forEach(o=>{if(o.frequency&&o.frequency.value>20)o.frequency.setTargetAtTime(o.type==='triangle'?f*2:f,ctx.currentTime,0.02);});}};
   {let lt=0;$('oBTune').addEventListener('pointerdown',()=>{const n=performance.now();if(n-lt<320){pushUndo();S.bass.tune=0;save();renderBass();}lt=n;});}
   holdToClear($('bClr'),700,()=>{pushUndo();S.bassPat[editPat]=[];save();renderBassLane();});
+  $('bVel').onclick=()=>{bassVel=!bassVel;$('bVel').classList.toggle('on',bassVel);$('secBass').classList.toggle('vMode',bassVel);};
   /* steps: tap an empty step to put the last note there, tap a note to remove it, hold a note to change its note and length */
   const lane=$('bLane');
   for(let k=0;k<16;k++){const b=document.createElement('button');let tm=null,held=false;
     b.onpointerdown=e=>{e.preventDefault();held=false;clearTimeout(tm);const i=bassPage*16+k;
+      if(bassVel){held=true;openBassVel(i);return;}
       if(S.bassPat[editPat][i])tm=setTimeout(()=>{held=true;try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}bassEditStep(i);},450);};
     b.onpointerup=()=>{clearTimeout(tm);if(held)return;const i=bassPage*16+k,row=S.bassPat[editPat];pushUndo();
       if(row[i])row[i]=null;else{const n=bassLastN!=null?bassLastN:quantNote(bassLow()+S.bass.root);row[i]={n,l:1};
@@ -2239,6 +2247,20 @@ function buildBass(){
     h3.addEventListener('contextmenu',e=>e.preventDefault());}
   renderBass();
 }
+/* bass velocity: the same VELOCITY window as the sequencer, one slider for the note on that step */
+let bassVel=false;
+function openBassVel(i){const c=S.bassPat[editPat][i];if(!c)return;
+  $('velTitle').textContent='VELOCITY · BASS STEP '+(i%16+1)+(S.bassLen[editPat]>1?' BAR '+(Math.floor(i/16)+1):'');
+  const box=$('velSl');box.innerHTML='';pushUndo();const col=COL.air,w=document.createElement('div');w.className='vsl';
+  w.innerHTML='<output></output><div class="tr"><div class="fl"></div><div class="tp"></div><b class="pn">'+noteName(c.n)+'</b></div>';
+  const tr=w.querySelector('.tr'),fl=w.querySelector('.fl'),tp=w.querySelector('.tp'),out=w.querySelector('output'),pn=w.querySelector('.pn');fl.style.background=col;pn.style.color=lightCol(col)?COL.ink:'#fff';
+  const show=()=>{const v=c.v==null?100:c.v;fl.style.height=v+'%';tp.style.bottom='calc('+v+'% - 2px)';out.textContent=v;};
+  const setY=y=>{const r=tr.getBoundingClientRect();let v=Math.round((1-(y-r.top)/r.height)*100);v=Math.max(1,Math.min(100,v));if(v>=100)delete c.v;else c.v=v;show();renderBassLane();};
+  tr.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{tr.setPointerCapture(e.pointerId);}catch(_){}setY(e.clientY);
+    const mv=m=>setY(m.clientY),up=()=>{tr.removeEventListener('pointermove',mv);tr.removeEventListener('pointerup',up);tr.removeEventListener('pointercancel',up);save();
+      if(!playing&&ctx){audioReady();bassNote(c.n,ctx.currentTime+0.01,Math.min(0.5,playStep()*1.5),c.v);}};
+    tr.addEventListener('pointermove',mv);tr.addEventListener('pointerup',up);tr.addEventListener('pointercancel',up);});
+  show();box.appendChild(w);$('velWin').classList.remove('hidden');}
 function bassEditStep(i){const c=S.bassPat[editPat][i];if(!c)return;
   const notes=[];for(let n=bassLow();n<=bassLow()+12;n++)if(!S.bass.quant||inScale(n))notes.push(n);
   openPick('NOTE',notes.map(n=>[noteName(n),()=>{pushUndo();c.n=n;bassLastN=n;save();renderBassLane();
