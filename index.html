@@ -366,7 +366,8 @@ select{font:inherit;font-size:12px;background:var(--slate);color:var(--w);border
 #fvPick .dkT .st{color:var(--ink)}
 #favPop .eye{width:64px;height:58px;flex:0 0 auto;border-radius:12px;background:#313043;display:grid;place-items:center;color:var(--air)}
 #favPop .eye svg{width:40px;height:40px}
-#bView .fdot{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--fire)}
+/* favorites on: the eye's iris turns red */
+#bView.fav svg circle{stroke:var(--fire)}#bView.fav svg circle[fill=currentColor]{fill:var(--fire)}
 /* pads sounding right now light up while you pick, and so does their bank */
 #dkPick .dkG button,#dkPick .dkB button,#fvPick .dkG button,#fvPick .dkB button{position:relative}
 #dkPick .dkG button.hit::after,#dkPick .dkB button.hit::after,#fvPick .dkG button.hit::after,#fvPick .dkB button.hit::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--fire);opacity:.55;pointer-events:none}
@@ -450,7 +451,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.8.8">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.8.9">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -664,7 +665,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.8.8</div>
+    <div class="ver">VBM-16 · VERSION 0.8.9</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2795,7 +2796,7 @@ function renderChain(){
 function renderTransport(){
   $('bPlay').innerHTML=playing?ICON_STOP:ICON_PLAY;$('bPlay').classList.toggle('on',playing);$('bMet').classList.toggle('on',!!UI.metro);
   $('bRec').classList.toggle('on',recArm);$('bKeys').classList.toggle('on',keys);
-  $('bView').innerHTML=(view==='focus'?ICON_EYE_FOCUS:view==='rand'?ICON_EYE_ROLL:ICON_EYE)+(anyFav()?'<span class="fdot"></span>':'')+'<span class="vb">'+(view==='mix'?'MIX':view==='focus'?TL[selTrack]:view==='rand'?'RND':view)+'</span>';$('bView').classList.toggle('focus',view==='focus');$('bpmV').textContent=S.bpm;$('gBpm').value=S.bpm;$('oBpm').textContent=S.bpm;
+  $('bView').innerHTML=(view==='focus'?ICON_EYE_FOCUS:view==='rand'?ICON_EYE_ROLL:ICON_EYE)+'<span class="vb">'+(view==='mix'?'MIX':view==='focus'?TL[selTrack]:view==='rand'?'RND':view)+'</span>';$('bView').classList.toggle('focus',view==='focus');$('bView').classList.toggle('fav',anyFav());$('bpmV').textContent=S.bpm;$('gBpm').value=S.bpm;$('oBpm').textContent=S.bpm;
   $('gSw').value=Math.round(S.swing*100);$('oSw').textContent=Math.round(S.swing*100)+'%';$('eFmt').value=S.format;
 }
 /* ---------- pad looper: PAD EDIT shows the selected pad as a loop on its whole video, Loop Lock style.
