@@ -647,7 +647,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.8.6</div>
+    <div class="ver">VBM-16 · VERSION 0.8.7</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -820,7 +820,7 @@ function saveVO(){UI.fit=VO.fit;UI.layout=VO.layout;UI.vfx=VO.fx;UI.tag=VO.tag;U
 /* video view: 'mix' gives every sounding pad screen space, 1 shows the latest hit, 4 gives each track a quarter */
 let view=[1,4,'mix','focus','rand'].includes(UI.view)?UI.view:'mix';
 /* RANDOM view: on the beat it jumps to a random mode (MIX with a random layout, FOCUS on a random track that plays, LATEST, or 4-up) */
-const rv={v:'mix',lay:'stack',t:0,last:0};
+const rv={v:'mix',lay:'stack',t:0,last:0,bars:0};
 let sources=[],curSrc=-1,srcSeq=0,edBusy=false;
 
 /* ---------- audio ---------- */
@@ -2089,10 +2089,12 @@ function randView(force){
   const r=Math.random(),opts=r<0.35?'mix':r<0.6?'focus':r<0.85?1:4;
   if(!force&&opts===rv.v&&opts!=='mix'&&opts!=='focus')return randView(false);
   rv.v=opts;rv.lay=LAYOUTS[Math.floor(Math.random()*LAYOUTS.length)][0];
-  rv.t=playsT.length?playsT[Math.floor(Math.random()*playsT.length)]:selTrack;rv.last=performance.now();}
-/* on each beat there is a chance to jump; it always jumps after two bars without one */
-function randBeat(u){if(view!=='rand'||u.s%4)return;const bar=4*(60/S.bpm);
-  if(Math.random()<0.35||performance.now()-rv.last>bar*2000)randView(false);}
+  rv.t=playsT.length?playsT[Math.floor(Math.random()*playsT.length)]:selTrack;rv.last=performance.now();rv.bars=0;}
+/* RANDOM only cuts on the first beat of a bar: never before the shortest hold, always by the longest,
+   in between a coin toss each bar (about every 2 bars) */
+const RSPD={slow:[2,8,.35],med:[1,4,.5],fast:[1,2,.75]};
+function randBeat(u){if(view!=='rand'||u.s%16)return;rv.bars++;const [mn,mx,ch]=RSPD.med;
+  if(rv.bars>=mx||(rv.bars>=mn&&Math.random()<ch))randView(false);}
 function bassStep(u){if(!S.bass.on)return;const L=blen(u.p);bassPH=u.p===editPat?u.s%L:-1;
   if(playing&&bassPH>=0){const pg=Math.floor(bassPH/16);if(pg!==bassPage){bassPage=pg;}}renderBassLane();}
 function renderBassLane(){
