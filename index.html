@@ -469,7 +469,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.3">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.4">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -611,10 +611,12 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 </div>
 <div id="expWin" class="modal hidden">
   <div class="mbox sw">
-    <div class="swT"><span>EXPORT VIDEO</span></div>
+    <div class="swT"><span>EXPORT</span></div>
+    <div class="row seg" id="eMode" style="margin:0 0 8px"><button data-m="video">VIDEO</button><button data-m="stems">STEMS</button></div>
     <div class="ctl"><label>LENGTH</label><select id="eLen" style="flex:1"><option value="pat" selected>PATTERN</option><option value="1">1 BAR</option><option value="2">2 BARS</option><option value="4">4 BARS</option><option value="8">8 BARS</option><option value="chain">CHAIN</option></select></div>
     <div class="ctl"><label>LOOPS</label><div class="row seg" id="eLoops" style="flex:1;margin:0"><button data-l="1">1×</button><button data-l="2">2×</button><button data-l="4">4×</button><button data-l="8">8×</button><button data-l="16">16×</button></div></div>
-    <div class="ctl"><label>FORMAT</label><select id="eFmt" style="flex:1"><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="auto">FIRST VIDEO</option></select></div>
+    <div class="ctl hidden" id="eTailRow"><label>TAIL</label><div class="row seg" id="eTail" style="flex:1;margin:0"><button data-t="0">OFF</button><button data-t="1">1 BAR</button></div></div>
+    <div class="ctl" id="eFmtRow"><label>FORMAT</label><select id="eFmt" style="flex:1"><option value="9:16">9:16</option><option value="4:5">4:5</option><option value="1:1">1:1</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="auto">FIRST VIDEO</option></select></div>
     <div class="help" id="eSum"></div>
     <div class="row"><button id="bExpGo" class="hl">RECORD</button><button id="expClose">CLOSE</button></div>
   </div>
@@ -683,7 +685,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.3</div>
+    <div class="ver">VBM-16 · VERSION 0.9.4</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -847,7 +849,7 @@ let bank=0;
 const padLabel=g=>(Math.floor(g/16)+1)+':'+(g%16+1);
 let curPat=0,editPat=0,queued=null,chainOn=false,chainPos=0;
 let selTrack=0,selPad=0,keys=false,lastSemi=0,muted=[false,false,false,false,false];
-let playing=false,step=0,nextTime=0,timer=null,recArm=false,exporting=false;
+let playing=false,step=0,nextTime=0,timer=null,recArm=false,exporting=false,bouncing=false;
 const fx={},latched={},lastTap={};FXL.forEach(([k])=>{fx[k]=false;latched[k]=false;lastTap[k]=0;});
 let vq=[[],[],[],[]],voices=[[],[],[],[]],lastHit=[null,null,null,null],uiQ=[],sched=[];
 /* picture options (per device): fit or fill, MIX layout, picture FX, producer tag, waveform */
@@ -868,7 +870,14 @@ const playStep=()=>stepDur()*(fx.HALF?4/3:1);/* 1/2 button: tempo drops 25% whil
 function initAudio(){
   if(ctx){if(ctx.state!=='running')ctx.resume();return;}
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
-  ctx=new AC({latencyHint:'interactive'});
+  buildGraph(new AC({latencyHint:'interactive'}));
+  const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);
+  if(ctx.state!=='running')ctx.resume();
+}
+/* the whole sound engine, on the live context or on an offline one for STEMS. Offline, nothing goes to the speakers:
+   the bounce takes the master out and the point just before MASTER FX (MN.in) itself. Returns when the pitch shifter is ready */
+function buildGraph(c,off){
+  ctx=c;
   bus=ctx.createGain();
   lpf=ctx.createBiquadFilter();lpf.type='lowpass';lpf.frequency.value=20000;lpf.Q.value=0.9;/* LOW: a gentle, round low pass (no sharp resonant peak) */
   hpf=ctx.createBiquadFilter();hpf.type='highpass';hpf.frequency.value=10;hpf.Q.value=3;
@@ -877,7 +886,7 @@ function initAudio(){
   fb=ctx.createGain();fb.gain.value=0.45;
   /* MASTER FX: EQ -> glue compressor -> drive -> safety limiter (peaks held under 0 dB) */
   const mIn=ctx.createGain();
-  MN={};for(const k of ['lo','mi','hi']){const b=ctx.createBiquadFilter();b.type=MEQ[k].type;b.Q.value=MEQ[k].q;MN[k]=b;}
+  MN={in:mIn};for(const k of ['lo','mi','hi']){const b=ctx.createBiquadFilter();b.type=MEQ[k].type;b.Q.value=MEQ[k].q;MN[k]=b;}
   MN.glue=ctx.createDynamicsCompressor();MN.glue.ratio.value=2;MN.glue.knee.value=8;MN.glue.attack.value=0.01;MN.glue.release.value=0.2;
   MN.make=ctx.createGain();MN.drv=ctx.createWaveShaper();MN.drv.oversample='2x';MN.drvIn=ctx.createGain();MN.drvOut=ctx.createGain();
   const comp=ctx.createDynamicsCompressor();comp.threshold.value=-2;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=0.002;comp.release.value=0.08;
@@ -886,10 +895,10 @@ function initAudio(){
   hpf.connect(dlySend);dlySend.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(mIn);
   mIn.connect(MN.lo);MN.lo.connect(MN.mi);MN.mi.connect(MN.hi);MN.hi.connect(MN.glue);MN.glue.connect(MN.make);MN.make.connect(MN.drvIn);MN.drvIn.connect(MN.drv);MN.drv.connect(MN.drvOut);MN.drvOut.connect(comp);
   applyMst();
-  comp.connect(master);master.connect(ctx.destination);
-  if(ctx.audioWorklet&&window.AudioWorkletNode)ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PS_CODE],{type:'application/javascript'}))).then(()=>{
-    PSN=true;applyMst();}).catch(()=>{PSN=null;});/* the shifters themselves are made per track, only when a track needs one */
-  try{recDest=ctx.createMediaStreamDestination();master.connect(recDest);}catch(e){recDest=null;}
+  comp.connect(master);if(!off)master.connect(ctx.destination);
+  const ready=ctx.audioWorklet&&window.AudioWorkletNode?ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PS_CODE],{type:'application/javascript'}))).then(()=>{
+    PSN=true;applyMst();}).catch(()=>{PSN=null;}):Promise.resolve();/* the shifters themselves are made per track, only when a track needs one */
+  if(!off)try{recDest=ctx.createMediaStreamDestination();master.connect(recDest);}catch(e){recDest=null;}
   /* per-track chain: input -> low cut / high cut -> drive -> out, with its own echo and a shared reverb */
   verb=ctx.createConvolver();{const len=Math.floor(ctx.sampleRate*2.2),ir=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}verb.buffer=ir;}
   vret=ctx.createGain();vret.gain.value=0.8;vret.connect(bus);verbOn=false;/* verb joins only while a track uses VERB, see verbLink */
@@ -909,8 +918,7 @@ function initAudio(){
   }
   for(let i=0;i<5;i++)applyTrackFx(i);
   bassAn=ctx.createAnalyser();bassAn.fftSize=2048;TN[4].dk.connect(bassAn);/* the bass picture reads this, plays nothing */
-  const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);
-  if(ctx.state!=='running')ctx.resume();
+  return ready;
 }
 document.addEventListener('pointerdown',initAudio,{passive:true});
 /* iPhone: recording from the camera turns on the mic and interrupts the audio engine. Wake it (or rebuild it) when we come back */
@@ -961,7 +969,7 @@ function applyTrackFx(t){
   clearTimeout(n.eT);if(on('DLY')){if(!n.eOn){n.de.connect(n.out);n.eOn=true;}}else if(n.eOn)n.eT=setTimeout(()=>{if(!tfxOn(t,'DLY')&&n.eOn){try{n.de.disconnect(n.out);}catch(e){}n.eOn=false;}},8000);
   n.de.delayTime.setValueAtTime(Math.min(1.9,stepDur()*3),now);n.es.gain.setTargetAtTime(on('DLY')?a('DLY')/100*0.8:0,now,0.02);
 }
-function trigger(tr,pi,semi,t,live,vel){if(S.tv[tr]&&S.tv[tr].z>1.5)wantHi(pi,S.tv[tr].z);
+function trigger(tr,pi,semi,t,live,vel){if(!bouncing&&S.tv[tr]&&S.tv[tr].z>1.5)wantHi(pi,S.tv[tr].z);
   const p=pads[pi];if(!p||!ctx)return null;
   /* secret ducker: this pad pushes down any track it is set to duck */
   if(S.duckBy)for(let d=0;d<5;d++)if(S.duckBy[d].includes(pi)&&d!==tr&&TN[d]&&TN[d].dk){const gn=TN[d].dk.gain,at=Math.max(t,ctx.currentTime);
@@ -997,7 +1005,7 @@ function trigger(tr,pi,semi,t,live,vel){if(S.tv[tr]&&S.tv[tr].z>1.5)wantHi(pi,S.
   const v={src,g,start:t,vis,fo,pad:pi,grp,p};vs.push(v);src.onended=()=>{const i=vs.indexOf(v);if(i>=0)vs.splice(i,1);};
   src.start(t);if(end!=null){try{src.stop(end+0.02);}catch(e){}}
   const q=vq[tr];let i=q.length;while(i>0&&q[i-1].start>t)i--;q.splice(i,0,vis);
-  setTimeout(()=>flash(pi,tr),Math.max(0,(t-ctx.currentTime)*1000));
+  if(!bouncing)setTimeout(()=>flash(pi,tr),Math.max(0,(t-ctx.currentTime)*1000));
   return v;
 }
 function release(v,t,tc){
@@ -3387,7 +3395,7 @@ async function saveFile(name,blob){
     return;
   }
   $('toast').classList.add('hidden');$('saveWin').classList.add('hidden');
-  modal(name+' is ready.',false,true,/\.vbm16\.zip$/i.test(name)?'SAVE SESSION':/samples\.zip$/i.test(name)?'SAVE SAMPLES':'SAVE FILE');
+  modal(name+' is ready.',false,true,/\.vbm16\.zip$/i.test(name)?'SAVE SESSION':/samples\.zip$/i.test(name)?'SAVE SAMPLES':/stems\.zip$/i.test(name)?'SAVE STEMS':'SAVE FILE');
 }
 /* outside Claude: share sheet on phones (Save to Files), plain download elsewhere. Needs a fresh tap, so it runs from the SAVE button */
 async function saveStandalone(name,blob){
@@ -3690,6 +3698,60 @@ async function exportClip(){
   start(ctx.currentTime+0.06);
   setTimeout(()=>{stop();setTimeout(()=>{try{rec.stop();}catch(e){}},40);},(durS+0.06)*1000);
 }
+/* STEMS: an offline bounce, faster than real time and silent. One render per file on the same engine as playback:
+   MIX is the master out (with MASTER FX, as heard, mutes kept); each stem is one track alone, taken just before MASTER FX,
+   so it keeps its own effects, ducking and its share of reverb and echo. Every file starts on the first beat and has the same length */
+const stemPats=()=>$('eLen').value==='chain'&&S.chain.length?[...new Set(S.chain)]:[queued!=null?queued:curPat];
+function stemTracks(){const ps=stemPats(),out=[0,1,2,3].filter(t=>ps.some(p=>S.patterns[p][t].some(c=>cellEvs(c).length)));
+  if(S.bass.on&&ps.some(p=>(S.bassPat[p]||[]).some(Boolean)))out.push(4);return out;}
+function wav24(L,R,sr){const n=L.length,bytes=n*6,v=new DataView(new ArrayBuffer(44+bytes)),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+  w(0,'RIFF');v.setUint32(4,36+bytes,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*6,true);v.setUint16(32,6,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,bytes,true);
+  let o=44;for(let i=0;i<n;i++)for(const d of [L,R]){let x=Math.round(Math.max(-1,Math.min(1,d[i]))*8388607);if(x<0)x+=16777216;v.setUint8(o,x&255);v.setUint8(o+1,(x>>8)&255);v.setUint8(o+2,(x>>16)&255);o+=3;}
+  return new Blob([v.buffer],{type:'audio/wav'});}
+async function bounceStems(){
+  initAudio();if(!hasPads()){modal('LOAD A VIDEO FIRST');return;}
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC){modal('THIS BROWSER CAN\'T BOUNCE');return;}
+  if(playing)stop();
+  const keep={curPat,chainPos,queued,chainOn,lastHit:lastHit.slice(),muted:muted.slice()},sr=ctx.sampleRate,liveCtx=ctx;
+  if($('eLen').value==='chain'&&S.chain.length)chainOn=true;
+  const tracks=stemTracks(),files=['MIX',...tracks],ps=playStep(),steps=expSteps()*expLoops,T0=0.25,
+    len=Math.round((steps+(expTail?16:0))*ps*sr),total=Math.ceil((T0+0.1)*sr)+len;
+  exporting=true;bouncing=true;holdAwake(true);const out=[];
+  try{
+    for(let f=0;f<files.length;f++){const k=files[f],lab=k==='MIX'?'MIX':k===4?'BASS':TL[k];
+      modal('BOUNCING '+lab+' · '+(f+1)+' OF '+files.length,false,false);
+      const oc=new OAC(4,total,sr);
+      trackG=[];TN=[];vret=null;verbOn=false;voices=[[],[],[],[]];vq=[[],[],[],[]];bassV=null;bassAll=[];clicks=[];
+      await buildGraph(oc,true);
+      /* master out on channels 1 and 2, the point before MASTER FX on 3 and 4 */
+      const mg=oc.createChannelMerger(4);[[master,0],[MN.in,2]].forEach(([n,ch])=>{const st2=oc.createGain(),sp=oc.createChannelSplitter(2);st2.channelCount=2;st2.channelCountMode='explicit';st2.channelInterpretation='speakers';n.connect(st2);st2.connect(sp);sp.connect(mg,0,ch);sp.connect(mg,1,ch+1);});
+      mg.connect(oc.destination);
+      /* MASTER FX looks ahead a few ms, so MIX comes out a little late: a very quiet click before the beat measures by how much */
+      if(k==='MIX'){const ib=oc.createBuffer(1,1,sr),is=oc.createBufferSource();ib.getChannelData(0)[0]=0.01;is.buffer=ib;is.connect(MN.in);is.start(0.05);}
+      /* a stem: the other tracks still play (so their pads still duck), but nothing of theirs reaches the mix */
+      if(k!=='MIX'){for(let d=0;d<5;d++)if(d!==k){try{TN[d].dk.disconnect(bus);}catch(e){}try{TN[d].vs.disconnect(verb);}catch(e){}}muted[k]=false;}
+      chainPos=keep.chainPos;curPat=keep.curPat;queued=keep.queued;lastHit.fill(null);
+      if(chainOn&&S.chain.length){chainPos=0;curPat=S.chain[0];}else if(queued!==null){curPat=queued;queued=null;}
+      let st=nextLive(curPat,0);if(st>=plen(curPat))st=0;
+      for(let i=0;i<steps;i++){scheduleStep(st,T0+i*ps+(st%2?S.swing*ps*0.5:0));
+        st=nextLive(curPat,st+1);if(st>=plen(curPat)){advance();st=nextLive(curPat,0);if(st>=plen(curPat))st=0;}}
+      uiQ.length=0;sched.length=0;muted.splice(0,muted.length,...keep.muted);
+      const buf=await oc.startRendering(),ch=k==='MIX'?0:2;
+      /* line every file up on the first beat: MIX by the measured look-ahead, all of them by the pitch shifter's delay while PITCH is on */
+      let lat=0;if(k==='MIX'){const d=buf.getChannelData(0),a=Math.round(0.05*sr);let mx=0;for(let i=a;i<a+Math.round(0.08*sr);i++){const v=Math.abs(d[i]);if(v>mx){mx=v;lat=i-a;}}}
+      const s0=Math.round(T0*sr)+lat+(psOn()?Math.round(psLat()*sr):0);
+      out.push({name:lab+'.wav',data:wav24(buf.getChannelData(ch).subarray(s0,s0+len),buf.getChannelData(ch+1).subarray(s0,s0+len),sr)});
+    }
+  }catch(e){modal('BOUNCE FAILED ('+((e&&(e.name||e.message))||'error')+')',false,false);}
+  finally{
+    exporting=false;bouncing=false;holdAwake(false);
+    curPat=keep.curPat;chainPos=keep.chainPos;queued=keep.queued;chainOn=keep.chainOn;keep.lastHit.forEach((x,i)=>lastHit[i]=x);muted.splice(0,muted.length,...keep.muted);
+    try{liveCtx.close();}catch(e){}ctx=null;resetAudio();renderChain();
+  }
+  if(out.length!==files.length)return;
+  const blob=await makeZip(out);await saveFile(safe($('sessName').value)+'-'+S.bpm+'bpm-stems.zip',blob);
+}
 /* keep the screen awake while exporting: a locked or dimmed screen stops drawing the video while the audio keeps going */
 let wakeLock=null,expHidden=false;
 async function holdAwake(on){
@@ -3700,17 +3762,24 @@ document.addEventListener('visibilitychange',()=>{if(!exporting)return;if(docume
 let expLoops=1;
 function expSteps(){const v=$('eLen').value;return v==='chain'?(S.chain.length?S.chain.reduce((a,p)=>a+actSteps(p),0):actSteps(curPat)):v==='pat'?actSteps(queued!=null?queued:curPat):+v*16;}
 function expBars(){const v=$('eLen').value;return v==='chain'?(S.chain.length?S.chain.reduce((a,p)=>a+S.patLen[p],0):S.patLen[curPat]):v==='pat'?S.patLen[queued!=null?queued:curPat]:+v;}
+let expMode='video',expTail=0;
 function renderExp(){
   document.querySelectorAll('#eLoops button').forEach(b=>b.classList.toggle('on',+b.dataset.l===expLoops));
-  const b=expBars(),tot=b*expLoops,sec=expSteps()*expLoops*stepDur(),sk=expSteps()!==b*16;
-  $('eSum').innerHTML='<p><b>'+(sk?expSteps()*expLoops+' STEPS':tot+(tot>1?' BARS':' BAR'))+'</b> · '+(sec<60?sec.toFixed(1)+' s':Math.floor(sec/60)+':'+String(Math.round(sec%60)).padStart(2,'0'))+'</p>';
+  document.querySelectorAll('#eMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===expMode));
+  document.querySelectorAll('#eTail button').forEach(b=>b.classList.toggle('on',+b.dataset.t===expTail));
+  const st=expMode==='stems';$('eFmtRow').classList.toggle('hidden',st);$('eTailRow').classList.toggle('hidden',!st);$('bExpGo').textContent=st?'BOUNCE':'RECORD';
+  const b=expBars(),tot=b*expLoops,sec=expSteps()*expLoops*stepDur()+(st&&expTail?16*stepDur():0),sk=expSteps()!==b*16;
+  $('eSum').innerHTML='<p><b>'+(sk?expSteps()*expLoops+' STEPS':tot+(tot>1?' BARS':' BAR'))+'</b> · '+(sec<60?sec.toFixed(1)+' s':Math.floor(sec/60)+':'+String(Math.round(sec%60)).padStart(2,'0'))+'</p>'
+    +(st?'<p>'+['MIX',...stemTracks().map(t=>t===4?'BASS':TL[t])].join(' · ')+' · 24-bit WAV</p>':'');
 }
+document.querySelectorAll('#eMode button').forEach(b=>b.onclick=()=>{expMode=b.dataset.m;renderExp();});
+document.querySelectorAll('#eTail button').forEach(b=>b.onclick=()=>{expTail=+b.dataset.t;renderExp();});
 document.querySelectorAll('#eLoops button').forEach(b=>b.onclick=()=>{expLoops=+b.dataset.l;renderExp();});
 $('eLen').onchange=renderExp;
 $('bExp').onclick=()=>{renderExp();$('expWin').classList.remove('hidden');};
 $('expClose').onclick=()=>$('expWin').classList.add('hidden');
 $('expWin').addEventListener('click',e=>{if(e.target.id==='expWin')$('expWin').classList.add('hidden');});
-$('bExpGo').onclick=()=>{$('expWin').classList.add('hidden');exportClip();};
+$('bExpGo').onclick=()=>{$('expWin').classList.add('hidden');if(expMode==='stems')bounceStems();else exportClip();};
 $('mSave').onclick=async()=>{
   if(!lastBlob)return;
   if(!downloads){$('mTxt').textContent=await saveStandalone(lastName,lastBlob);return;}
