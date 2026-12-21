@@ -469,7 +469,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.4">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.5">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -685,7 +685,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.4</div>
+    <div class="ver">VBM-16 · VERSION 0.9.5</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -2116,13 +2116,16 @@ function strDraw(){
   g.globalAlpha=tv;g.strokeStyle=COL.white;g.lineWidth=1.4*dpr;g.lineCap='round';g.lineJoin='round';strPath(g,x0,x1,m,H*0.4);
   g.stroke();g.fillStyle=COL.air;[x0,x1].forEach(x=>{g.beginPath();g.arc(x,m,2.2*dpr,0,7);g.fill();});g.globalAlpha=1;
 }
-/* key from a track: every pad that track plays, weighted by how often, read with the same key reader the videos use */
-function bassDetect(tr){
-  /* pads are grouped by how far they are pitched (pad pitch plus the step's own pitch); each group is read,
+/* key from a track (0 to 3: every pad that track plays, weighted by how often) or from a bank ('b0', 'b1'...: every pad
+   in that bank with a sound, each once), read with the same key reader the videos use */
+const bankHasPads=b=>pads.slice(b*16,b*16+16).some(Boolean);
+const keySrcName=f=>typeof f==='string'?'BANK '+(+f.slice(1)+1):'TRACK '+TL[f];
+function bassDetect(from){
+  /* pads are grouped by how far they are pitched (pad pitch plus, on a track, the step's own pitch); each group is read,
      its notes moved by that pitch, and everything added up, so the key is the one you actually hear */
-  const groups=new Map();
-  S.patterns.forEach(P=>(P[tr]||[]).forEach(c=>cellEvs(c).forEach(e=>{if(!pads[e.pad])return;
-    const sh=Math.round((S.padSemi[e.pad]||0)+(e.semi||0));let g=groups.get(sh);if(!g)groups.set(sh,g=new Map());g.set(e.pad,(g.get(e.pad)||0)+1);})));
+  const groups=new Map(),add=(pi,sh)=>{let g=groups.get(sh);if(!g)groups.set(sh,g=new Map());g.set(pi,(g.get(pi)||0)+1);};
+  if(typeof from==='string'){const b=+from.slice(1);for(let pi=b*16;pi<b*16+16;pi++)if(pads[pi])add(pi,Math.round(S.padSemi[pi]||0));}
+  else S.patterns.forEach(P=>(P[from]||[]).forEach(c=>cellEvs(c).forEach(e=>{if(pads[e.pad])add(e.pad,Math.round((S.padSemi[e.pad]||0)+(e.semi||0)));})));
   if(!groups.size)return null;
   const tot=new Float64Array(12);let any=false,top=null,topN=0;
   for(const [sh,g] of groups){const list=[...g].sort((a,b)=>b[1]-a[1]);const sr=pads[list[0][0]].buf.sampleRate;
@@ -2153,10 +2156,13 @@ function bassFollow(){clearTimeout(bassFollowT);bassFollowT=setTimeout(()=>{
   if(d)S.bassPat.forEach(r=>r.forEach(c=>{if(c)c.n+=d;}));
   S.bass.root=k.root;S.bass.scale=sc;save();renderBass();renderBassLane();if(S.bass.on)toast('BASS KEY '+bassKeyName(),1100);},300);}
 function openBassKey(){
-  const tr=[0,1,2,3].filter(t=>S.patterns.some(P=>P[t].some(c=>cellEvs(c).length)));
-  openPick('KEY',[...tr.map(t=>['FROM '+TL[t],()=>{const k=bassDetect(t);if(!k){toast('NO KEY FOUND ON '+TL[t],1400);return;}
-      pushUndo();S.bass.root=k.root;S.bass.scale=k.mode==='major'?'major':'minor';S.bass.keyFrom=t;save();renderBass();toast('KEY '+bassKeyName(),1400);}]),
-    ...NOTE.map((nm,r)=>[nm,()=>openPick('SCALE',SCALE_L.map(([k,l])=>[l,()=>{pushUndo();S.bass.root=r;S.bass.scale=k;S.bass.keyFrom=null;save();renderBass();}]))])]);
+  const tr=[0,1,2,3].filter(t=>S.patterns.some(P=>P[t].some(c=>cellEvs(c).length))),bk=[...Array(NB).keys()].filter(bankHasPads).map(b=>'b'+b);
+  const from=f=>[keySrcName(f),()=>{const k=bassDetect(f);if(!k){toast('NO KEY FOUND ON '+keySrcName(f),1400);return;}
+      pushUndo();S.bass.root=k.root;S.bass.scale=k.mode==='major'?'major':'minor';S.bass.keyFrom=f;save();renderBass();toast('KEY '+bassKeyName(),1400);}];
+  /* two columns so tracks, banks and all 12 keys fit on one screen; an odd count leaves a gap so each group starts its own row */
+  const odd=l=>l.length%2?[...l,null]:l;
+  openPick('KEY',[...odd(tr.map(from)),...odd(bk.map(from)),
+    ...NOTE.map((nm,r)=>[nm,()=>openPick('SCALE',SCALE_L.map(([k,l])=>[l,()=>{pushUndo();S.bass.root=r;S.bass.scale=k;S.bass.keyFrom=null;save();renderBass();}]),2)])],2);
 }
 /* live: hold a key to play; with REC on and the beat playing the note lands on the nearest step and lasts as long as it is held */
 const bassHeld=new Map();
@@ -3019,7 +3025,7 @@ async function splitLoop(n){if(!trim||edBusy)return;trimCommit();const t=trim;if
   edBusy=false;save();padsChanged();const b2=Math.floor(t.pad/16);if(b2!==bank)setBank(b2);renderAll();trim=null;trimLoad(selPad);
   toast('Loop split into '+made+' chops on pads '+padLabel(t.pad)+' to '+padLabel(t.pad+made-1)+'.',2600);}
 /* a small chooser popup */
-function openPick(title,items){$('pickT').textContent=title;const g=$('pickG');g.innerHTML='';items.forEach(([lb,fn])=>{const b=document.createElement('button');b.textContent=lb;b.onclick=()=>{$('pickWin').classList.add('hidden');fn();};g.appendChild(b);});$('pickWin').classList.remove('hidden');}
+function openPick(title,items,cols){$('pickT').textContent=title;const g=$('pickG');g.innerHTML='';g.style.gridTemplateColumns=cols?'repeat('+cols+',1fr)':'';items.forEach(it=>{if(!it){g.appendChild(document.createElement('span'));return;}const [lb,fn]=it,b=document.createElement('button');b.textContent=lb;b.onclick=()=>{$('pickWin').classList.add('hidden');fn();};g.appendChild(b);});$('pickWin').classList.remove('hidden');}
 $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEventListener('click',e=>{if(e.target.id==='pickWin')$('pickWin').classList.add('hidden');});
 /* touch on the wave:
    drag S or L (24 px either side, anywhere up the line), or pull in from an edge to grab a line that is off screen;
