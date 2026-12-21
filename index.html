@@ -469,7 +469,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.5">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.6">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -685,7 +685,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.5</div>
+    <div class="ver">VBM-16 · VERSION 0.9.6</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1260,8 +1260,12 @@ function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j
 /* key reading in two steps: chromaOf() listens and counts the 12 notes, keyFromChroma() matches that to a key */
 function readKey(m,sr){const c=chromaOf(m,sr);return c?keyFromChroma(c):null;}
 function chromaOf(m,sr){
-  const N=4096,hop=4096,maxF=Math.min(600,Math.floor((m.length-N)/hop));if(maxF<4)return null;
-  const step=Math.max(1,Math.floor(((m.length-N)/hop)/maxF)),chroma=new Float64Array(12),win=new Float32Array(N);
+  /* a long window (about 0.37 s) so neighbouring low notes, like D and C# around 140 Hz, land in different bins;
+     material shorter than one window (a short chop) is repeated to fill it */
+  const N=16384,hop=4096;if(!m||m.length<sr*0.05)return null;
+  if(m.length<N){const t=new Float32Array(N);for(let i=0;i<N;i++)t[i]=m[i%m.length];m=t;}
+  const nF=Math.floor((m.length-N)/hop)+1,maxF=Math.min(300,nF);
+  const step=Math.max(1,Math.floor(nF/maxF)),chroma=new Float64Array(12),win=new Float32Array(N);
   for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
   /* harmonic summation: each note (C2 to C6) scores its own partials, so overtones do not fake extra notes */
   const re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(N/2),HW=[1,0.6,0.4,0.3,0.25];
@@ -1297,6 +1301,9 @@ function readNote(buf){
   if(!L)return null;const f=fs/L;return 69+12*Math.log2(f/440);
 }
 function keyMsg(src){const k=src.key;if(!k)return ' Could not read a key.';return ' Key: '+k.long+(k.conf==='strong'?'.':k.conf==='likely'?' (likely, maybe '+k.alt+').':' (rough guess).');}
+/* pads linked to a video take that video's key, read fresh each time it loads, so labels saved by an older key reader update */
+function syncPadKeys(){let ch=false;pads.forEach(p=>{if(!p||p.srcId==null)return;const src=sources.find(x=>x.id===p.srcId);
+  const k=src&&src.key?src.key.long:null;if(k&&p.srcKey!==k){p.srcKey=k;ch=true;}});if(ch)renderPadPanel();return ch;}
 /* a video added again links back the pads that were cut from it */
 function relinkPads(src){let n=0;
   /* match by sound: the pad's first samples must line up with the video's audio where it was cut */
@@ -1306,7 +1313,7 @@ function relinkPads(src){let n=0;
     const b=p.buf.numberOfChannels>1?p.buf.getChannelData(1):a;let xy=0,xx=0,yy=0;
     for(let i=0;i<N;i++){const x=(a[i]+b[i])/2,y=m[o+i];xy+=x*y;xx+=x*x;yy+=y*y;}
     if(xx>1e-6&&yy>1e-6&&xy/Math.sqrt(xx*yy)>0.9){p.srcId=src.id;n++;}});
-  if(n){padsChanged();setTimeout(()=>estFlash('Linked '+n+' pad'+(n>1?'s':'')+' back to '+src.name+'.',3000),50);}
+  if(n){syncPadKeys();padsChanged();setTimeout(()=>estFlash('Linked '+n+' pad'+(n>1?'s':'')+' back to '+src.name+'.',3000),50);}
 }
 /* a pad's key: its video's key moved by the pad's pitch */
 function padKey(i){const p=pads[i],k=p&&p.srcKey;if(!k)return null;const [r,md]=k.split(' '),r0=NOTE.indexOf(r);if(r0<0)return null;
@@ -3519,7 +3526,7 @@ async function openFile(file){
           try{
             const vb=new Blob([await vz.async('arraybuffer')]),file=new File([vb],vm.video.split('/').pop(),{type:vm.mime||'video/mp4'});
             const ns=await restoreSource(file,await az.async('arraybuffer'),vm);
-            if(ns)pads.forEach((p,i)=>{const m=d.pads[i];if(p&&m&&m.srcRef===vm.id)p.srcId=ns.id;});
+            if(ns){pads.forEach((p,i)=>{const m=d.pads[i];if(p&&m&&m.srcRef===vm.id)p.srcId=ns.id;});syncPadKeys();}
           }catch(e){}
         }
         curSrc=sources.length-1;
@@ -3638,7 +3645,7 @@ async function loadSavedVids(first){
       const keepSeq=srcSeq;if(!sources.some(x=>x.id===id))srcSeq=id-1;let ns=null;try{ns=await restoreSource(file,wab.slice(0),v.vm||{});}finally{srcSeq=Math.max(keepSeq,srcSeq);}if(!ns)continue;
       ns.stored=true;n++;waitVids=waitVids.filter(x=>x!==id);
       if(ns.id!==id){await idb.put('v:'+ns.id,v.fab?v:{fab:await file.arrayBuffer(),ftype:file.type,fname:file.name,wab,vm:v.vm||{}});await idb.del('v:'+id);}
-      pads.forEach(p=>{if(p&&p.srcId==null&&p._pref===id){p.srcId=ns.id;delete p._pref;}});}catch(e){}}
+      pads.forEach(p=>{if(p&&p.srcId==null&&p._pref===id){p.srcId=ns.id;delete p._pref;}});syncPadKeys();}catch(e){}}
   if(n){if(curSrc<0)curSrc=sources.length-1;await idb.put('vids',[...sources.filter(x=>x.stored).map(x=>x.id),...waitVids]);trim=null;trimLoad(selPad);toast(first?'Your last session is back, videos too.':'Full videos are back.',1600);}
   else if(total)estDone();
   if(waitVids.length&&first){const retry=()=>{document.removeEventListener('pointerdown',retry,true);loadSavedVids(false);};document.addEventListener('pointerdown',retry,true);}
