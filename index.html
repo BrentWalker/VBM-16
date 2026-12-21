@@ -225,7 +225,9 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 #tdWaveW{position:relative;height:122px}
 #ptWave.held{box-shadow:0 0 0 2px var(--fire)}
 .lpRow{display:grid;grid-template-columns:.8fr .8fr 1.2fr .8fr .8fr 26px;gap:4px;margin-top:5px}
-#lpGoS,#lpZo,#lpZi,#lpGoE{color:var(--air)}
+#lpGoS,#lpGoE{color:var(--air)}
+/* ZOOM, as in Loop Lock: earth, a little darker while held */
+#lpZoom{gap:6px;color:var(--w);background:rgba(124,93,72,.55);border:1px solid var(--earth)}#lpZoom.on{background:rgba(124,93,72,.85)}
 #lpLoop{padding:0;color:var(--air)}
 #lpLoop.on{background:var(--air)!important;color:var(--ink)!important}
 #lpGoS{color:var(--fire)}#lpGoE{color:var(--water)}
@@ -469,7 +471,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.6">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.7">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -542,8 +544,8 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="psec" id="psA"><div class="psh">TRIM &amp; PLAY</div><div class="psb">
     <div id="tdWaveW"><canvas id="ptWave"></canvas><canvas id="ptHead"></canvas></div>
     <div id="lpCtl">
-      <div class="lpRow"><button id="lnA"></button><button id="lnB"></button><button id="lnStep" class="lpStep">1 FR</button><button id="lnC"></button><button id="lnD"></button><button id="lpLoop" aria-label="Loop the selection"></button></div>
-      <div class="lpRow"><button id="lpGoS" aria-label="Jump to start"></button><button id="lpZo" aria-label="Zoom out"></button><button id="lpDiv" class="lpStep" aria-label="Divisions">÷ 4</button><button id="lpZi" aria-label="Zoom in"></button><button id="lpGoE" aria-label="Jump to end"></button><button id="pTight" aria-label="Show fewer controls"></button></div>
+      <div class="lpRow"><button id="lnA"></button><button id="lnB"></button><button id="lnStep" class="lpStep">1 FR</button><button id="lnC"></button><button id="lnD"></button><button id="pTight" aria-label="Show fewer controls"></button></div>
+      <div class="lpRow"><button id="lpGoS" aria-label="Jump to start"></button><button id="lpDiv" class="lpStep" aria-label="Divisions">÷ 4</button><button id="lpZoom" aria-label="Zoom: hold to zoom in, tap to zoom out a step, double tap for all the way out"></button><button id="lpLoop" aria-label="Loop the selection"></button><button id="lpGoE" aria-label="Jump to end"></button><span></span></div>
     </div>
     <div class="trimBar"><span id="ptInfo"></span></div>
     <div class="ctl"><label>PITCH</label><input type="range" id="pPitch" min="-12" max="12" step="1" value="0"><output id="oPitch">0</output></div>
@@ -685,7 +687,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.6</div>
+    <div class="ver">VBM-16 · VERSION 0.9.7</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -3000,14 +3002,29 @@ const DIVS=[2,4,6,8],tDiv=()=>DIVS.includes(UI.tDiv)?UI.tDiv:4;
 /* zoom around the selection, and jump the view to its start or end */
 const ICO_Z=p=>'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="6.8" r="4.6"/><path d="M10.2 10.2 14 14M4.6 6.8h4.4'+(p?'M6.8 4.6v4.4':'')+'"/></svg>';
 const ICO_J=e=>'<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><rect x="'+(e?11:1)+'" y="2" width="2" height="10" rx="1"/><path d="'+(e?'M2.5 2.5 9.5 7l-7 4.5z':'M11.5 2.5 4.5 7l7 4.5z')+'"/></svg>';
-function zoomView(f){const t=trim;if(!t)return;const sp=(t.v1-t.v0)*f,c=(t.s>=t.v0&&t.e<=t.v1)?(t.s+t.e)/2:(t.v0+t.v1)/2;setView(c-sp/2,c+sp/2);}
+/* ZOOM, as in Loop Lock. Hold: zoom in on the line you moved last (S or L), or the middle of the loop if neither,
+   faster the longer you hold. Tap: out one step. Double tap: all the way out */
+/* which line moved last, kept per pad: an edit rebuilds the trim view, this survives it */
+let zLast={pad:-1,lm:null};const zMoved=lm=>{if(trim)zLast={pad:trim.pad,lm};};
+const zAim=()=>{const t=trim,lm=zLast.pad===t.pad?zLast.lm:null;return lm==='S'?t.s:lm==='L'?t.e:(t.s+t.e)/2;};
+{const el=$('lpZoom');let raf=null,t0=0,last=0,held=false,lastTap=0,hT=0;
+  const stepIn=now=>{if(!trim)return;const dt=Math.min(0.05,(now-last)/1000);last=now;const rate=0.7+(now-t0)/1000*0.9;/* about 3x in 1 s, 25x in 2 s */
+    const c=zAim(),w=(trim.v1-trim.v0)*Math.exp(-rate*dt);setView(c-w/2,c+w/2);raf=requestAnimationFrame(stepIn);};
+  el.addEventListener('pointerdown',()=>{if(!trim)return;held=false;t0=last=performance.now();
+    hT=setTimeout(()=>{held=true;el.classList.add('on');const c=zAim(),w=trim.v1-trim.v0;setView(c-w/2,c+w/2);raf=requestAnimationFrame(stepIn);},220);});
+  const end=()=>{clearTimeout(hT);if(raf){cancelAnimationFrame(raf);raf=null;}el.classList.remove('on');};
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,end));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.onclick=()=>{if(held){held=false;return;}const t=trim;if(!t)return;const now=performance.now();
+    if(now-lastTap<320){lastTap=0;setView(vLo(),vHi());return;}
+    lastTap=now;const c=(t.v0+t.v1)/2,sp=(t.v1-t.v0)*2;setView(c-sp/2,c+sp/2);};}
 function jumpView(end){const t=trim;if(!t)return;const sp=t.v1-t.v0,x=end?t.e:t.s;setView(x-sp/2,x+sp/2);}
-function renderLoopCtl(){$('lpLoop').innerHTML='<svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5V7a3 3 0 0 1 3-3h8.5M12 1.5 14.5 4 12 6.5M15 5.5V7a3 3 0 0 1-3 3H3.5M6 12.5 3.5 10 6 7.5"/></svg>';$('lpZo').innerHTML=ICO_Z(false);$('lpZi').innerHTML=ICO_Z(true);$('lpGoS').innerHTML=ICO_J(false);$('lpGoE').innerHTML=ICO_J(true);
+function renderLoopCtl(){$('lpLoop').innerHTML='<svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5V7a3 3 0 0 1 3-3h8.5M12 1.5 14.5 4 12 6.5M15 5.5V7a3 3 0 0 1-3 3H3.5M6 12.5 3.5 10 6 7.5"/></svg>';$('lpZoom').innerHTML=ICO_Z(true)+'ZOOM';$('lpGoS').innerHTML=ICO_J(false);$('lpGoE').innerHTML=ICO_J(true);
   $('lnA').innerHTML=CHEV(-1);$('lnB').innerHTML=CHEV(1);$('lnC').innerHTML=CHEV(-1);$('lnD').innerHTML=CHEV(1);
   $('lnA').style.color=SCOL;$('lnB').style.color=SCOL;$('lnC').style.color=LCOL;$('lnD').style.color=LCOL;
   $('lnStep').textContent=STEPS[UI.tStep||0][1];$('lpDiv').textContent='÷ '+tDiv();}
 const CHEV=d=>'<svg width="10" height="12" viewBox="0 0 10 12"><path d="'+(d<0?'M7.5 1.5 3 6l4.5 4.5':'M2.5 1.5 7 6l-4.5 4.5')+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function loopNudge(btn){if(!trim)return;const st=STEPS[UI.tStep||0][0];
+function loopNudge(btn){if(!trim)return;const st=STEPS[UI.tStep||0][0];zMoved(btn==='A'||btn==='B'?'S':'L');
   if(btn==='A')setLoop(trim.s-st,trim.e);else if(btn==='B')setLoop(trim.s+st,trim.e);else if(btn==='C')setLoop(trim.s,trim.e-st);else setLoop(trim.s,trim.e+st);
   keepInView();commitSoon();}
 function keepInView(){const t=trim,sp=t.v1-t.v0;if(t.s<t.v0||t.e>t.v1){if(t.e-t.s<sp*0.9){const c=(t.s+t.e)/2;setView(c-sp/2,c+sp/2);}}}
@@ -3017,7 +3034,7 @@ function keepInView(){const t=trim,sp=t.v1-t.v0;if(t.s<t.v0||t.e>t.v1){if(t.e-t.
 $('lnStep').onclick=()=>{UI.tStep=((UI.tStep||0)+1)%STEPS.length;saveUI();renderLoopCtl();};
 $('pitchDone').onclick=()=>$('pitchWin').classList.add('hidden');$('pitchWin').addEventListener('click',e=>{if(e.target.id==='pitchWin')$('pitchWin').classList.add('hidden');});
 $('lpLoop').onclick=()=>{if(tLoopT){trimLoopStop();return;}$('lpLoop').classList.add('on');trimLoopGo();};
-$('lpZo').onclick=()=>zoomView(2);$('lpZi').onclick=()=>zoomView(0.5);$('lpGoS').onclick=()=>jumpView(false);$('lpGoE').onclick=()=>jumpView(true);
+$('lpGoS').onclick=()=>{zMoved('S');jumpView(false);};$('lpGoE').onclick=()=>{zMoved('L');jumpView(true);};
 $('lpDiv').onclick=()=>{UI.tDiv=DIVS[(DIVS.indexOf(tDiv())+1)%DIVS.length];saveUI();renderLoopCtl();drawTrim();};
 /* BARS: set the loop to a number of bars at VBM's tempo */
 /* SPLIT: the loop cut into equal chops on this pad and the ones after it, into the next bank if needed */
@@ -3067,7 +3084,7 @@ $('pickX').onclick=()=>$('pickWin').classList.add('hidden');$('pickWin').addEven
       /* the lines can cross: whichever is on the left is the start, whichever is on the right is the end */
       const tt=Math.max(0,Math.min(D,t)),other=dr.mode==='s'?trim.e:trim.s;
       if(dr.mode==='s'&&tt>other)dr.mode='e';else if(dr.mode==='e'&&tt<other)dr.mode='s';
-      if(dr.mode==='s')setLoop(Math.max(0,Math.min(tt,other-0.02)),other);else setLoop(other,Math.min(D,Math.max(tt,other+0.02)));
+      if(dr.mode==='s')setLoop(Math.max(0,Math.min(tt,other-0.02)),other);else setLoop(other,Math.min(D,Math.max(tt,other+0.02)));zMoved(dr.mode==='s'?'S':'L');
       const lo=vLo(),hi=vHi(),edge=sp*0.04,xx=dr.mode==='s'?trim.s:trim.e;
       if(xx<trim.v0+edge&&trim.v0>lo){setView(trim.v0-sp*0.02,trim.v1-sp*0.02);}else if(xx>trim.v1-edge&&trim.v1<hi){setView(trim.v0+sp*0.02,trim.v1+sp*0.02);}
       return;}
