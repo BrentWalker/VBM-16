@@ -175,8 +175,12 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 /* the bass's V and tuning fork sit in a column before LEVEL and TUNE; they light up like the sequencer's V */
 .bctl .bmode{flex:0 0 auto;width:42px;height:34px;padding:0;font-weight:800;display:grid;place-items:center}
 .bctl .bmode.on{background:var(--water);color:var(--ink)}
-.bctl label{width:50px}
+.bctl label{width:50px;white-space:nowrap}.bctl label.pk{color:var(--fire)}
 /* a retuned note gets a thin line along its top */
+.blane{overflow:hidden}
+/* SHIFT: a note slides off its step by its shift (in steps); picked notes get a red ring */
+.blane button.nt.sh{transform:translateX(calc(var(--o) * (100% + 2px)));z-index:1}
+.blane button.pk{box-shadow:inset 0 0 0 2px var(--fire)}
 .blane button.tn{background-image:linear-gradient(var(--fire),var(--fire));background-size:calc(100% - 6px) 3px;background-position:50% 3px;background-repeat:no-repeat}
 /* the horizontal slider in the TUNE window: 0 in the middle, fills toward sharp or flat */
 .hsl{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;font-weight:700}
@@ -472,7 +476,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.9">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.10">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -597,6 +601,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <div class="row"><button id="bBars">1 BAR</button><button id="bPg">1/1</button><button id="bMute">MUTE</button><button id="bClr">CLEAR</button></div>
     <div class="ctl bctl"><button id="bVel" class="bmode" aria-label="Note velocity">V</button><label>LEVEL</label><input type="range" id="bVol" min="0" max="100" step="1" value="80"><output id="oBVol">80</output></div>
     <div class="ctl bctl"><button id="bTn" class="bmode" aria-label="Tune a note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 2.5v8a3.5 3.5 0 0 0 7 0v-8"/><path d="M12 14v5.5"/><circle cx="12" cy="20.5" r="1.4" fill="currentColor"/></svg></button><label>TUNE</label><input type="range" id="bTune" min="-50" max="50" step="1" value="0"><output id="oBTune">0</output></div>
+    <div class="ctl bctl"><button id="bSh" class="bmode" aria-label="Pick notes to shift"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/><path d="M7 8l-4 4 4 4"/><path d="M17 8l4 4-4 4"/><path d="M12 6.5v11"/></svg></button><label id="lBShift">SHIFT</label><input type="range" id="bShift" min="-200" max="200" step="1" value="0"><output id="oBShift">0</output></div>
   </section>
 
 
@@ -688,7 +693,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.9</div>
+    <div class="ver">VBM-16 · VERSION 0.9.10</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -826,7 +831,7 @@ registerProcessor('vbm-pitch',VbmPitch);
 let PSN=null;const psOn=()=>!!(PSN&&S.mst&&S.mst.pitch),psLat=()=>psOn()?1536/ctx.sampleRate:0;
 const fixMst=()=>{S.mst=Object.assign({},MST_DEF,S.mst||{});};fixMst();
 /* secret bass track (E): sound, octave, key and scale, scale lock, level, mute; one note row per pattern, {n: midi note, l: steps held} */
-const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0,keyFrom:null};/* tune: cents, to match samples that are a little sharp or flat */
+const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0,shift:0,keyFrom:null};/* shift: whole-track timing, in steps (-2 to 2) *//* tune: cents, to match samples that are a little sharp or flat */
 const fixBass=()=>{S.bass=Object.assign({},BASS_DEF,S.bass||{});if(!['sub','808','rez','finger'].includes(S.bass.snd))S.bass.snd='rez';
   if(!Array.isArray(S.bassPat)||S.bassPat.length!==16)S.bassPat=Array.from({length:16},()=>[]);S.bassPat=S.bassPat.map(r=>Array.isArray(r)?r:[]);
   /* the bass has its own length per pattern (1, 2, 4 or 8 bars); a longer bass makes the pattern that long and the pads loop inside it */
@@ -1093,8 +1098,11 @@ function scheduleStep(s,t){
     const evs=cellEvs(pat[tr][ts]);evs.forEach(ev=>{trigger(tr,ev.pad,ev.semi,Math.max(ctx.currentTime,t+(ev.n||0)*playStep()),false,ev.v);lastHit[tr]=ev;});
   }
   /* secret bass track: a note can hold for several steps; the one being played live right now is not played twice */
-  if(S.bass.on&&!muted[4]){const bs=s%blen(curPat),c=S.bassPat[curPat][bs];
-    if(c&&!(bassRec&&bassRec.p===curPat&&bassRec.s===bs))bassNote(c.n,t,Math.max(0.03,c.l*playStep()-0.004),c.v,c.t);}
+  if(S.bass.on&&!muted[4]){const L=blen(curPat),bs=s%L,row=S.bassPat[curPat],g=S.bass.shift||0,ps=playStep();
+    /* SHIFT: a note plays at its step plus its own shift plus the whole track's, wrapping round the bass length */
+    for(let i=0;i<L;i++){const c=row[i];if(!c)continue;const o=(c.o||0)+g,e=o?(((i+o)%L)+L)%L:i,st=Math.floor(e+1e-6);if(st!==bs)continue;
+      if(!o&&bassRec&&bassRec.p===curPat&&bassRec.s===bs)continue;
+      bassNote(c.n,t+Math.max(0,e-st)*ps,Math.max(0.03,c.l*ps-0.004),c.v,c.t);}}
   if(eraseDirty){eraseDirty=false;save();if(curPat===editPat)renderSteps();renderPats();}
   const e={s,t,p:curPat};uiQ.push(e);sched.push(e);if(sched.length>48)sched.shift();
 }
@@ -2219,14 +2227,17 @@ function renderBassLane(){
   /* which steps are held by an earlier note */
   const tail=new Array(L).fill(false);for(let i=0;i<L;i++){const c=row[i];if(c)for(let k=1;k<c.l&&i+k<L;k++){if(row[i+k])break;tail[i+k]=true;}}
   [...lane.children].forEach((b,k)=>{const i=bassPage*16+k,c=row[i];b.className=c?'nt':tail[i]?'tl':'';b.textContent=c?noteName(c.n):'';b.classList.toggle('ph',i===bassPH);
-    const lo=c&&c.v!=null&&c.v<100?c.v:100;b.classList.toggle('vl',lo<100);b.classList.toggle('tn',!!(c&&c.t));if(lo<100)b.style.setProperty('--v',lo/100);});
+    const lo=c&&c.v!=null&&c.v<100?c.v:100;b.classList.toggle('vl',lo<100);b.classList.toggle('tn',!!(c&&c.t));if(lo<100)b.style.setProperty('--v',lo/100);
+    /* drawn where it plays: a note that wraps shows at the other end of the bar (on this page; otherwise at the page edge) */
+    const o=c?(c.o||0)+(S.bass.shift||0):0;let d=o;if(o){const e=(((i+o)%L)+L)%L,k=i%16;d=Math.floor(e/16)===Math.floor(i/16)?e-i:Math.max(-k,Math.min(15-k,o));}
+    b.classList.toggle('sh',!!d);if(d)b.style.setProperty('--o',d);b.classList.toggle('pk',!!c&&bassPicks.has(c));});
 }
 function renderBass(){
   const on=!!S.bass.on;$('secBass').classList.toggle('hidden',!on);renderTfx();if($('trkE'))$('trkE').classList.toggle('hidden',!on);if(!on)return;
   $('bassName').textContent=bassKeyName();$('bKey').textContent=bassKeyName();placeBassStr();
   [...$('bSnd').children].forEach(b=>b.classList.toggle('on',b.dataset.k===S.bass.snd));
   $('bOct').textContent='C'+S.bass.oct;$('bQuant').classList.toggle('on',S.bass.quant);$('bMute').classList.toggle('on',!!muted[4]);
-  $('bVol').value=S.bass.vol;$('oBVol').textContent=S.bass.vol;$('bTune').value=S.bass.tune;$('oBTune').textContent=tuneTxt();
+  $('bVol').value=S.bass.vol;$('oBVol').textContent=S.bass.vol;$('bTune').value=S.bass.tune;$('oBTune').textContent=tuneTxt();showShift();
   [...$('bsKeys').children].forEach(k=>{const n=bassLow()+(+k.dataset.i);k.textContent=NOTE[((n%12)+12)%12];k.classList.toggle('out',S.bass.quant&&!inScale(n));k.classList.toggle('root',(((n-S.bass.root)%12)+12)%12===0);});
   renderBassLane();
 }
@@ -2264,13 +2275,16 @@ function buildBass(){
   $('bTune').oninput=e=>{pushUndo('btune');S.bass.tune=+e.target.value;save();$('oBTune').textContent=tuneTxt();
     if(ctx&&bassV&&!bassV.done){const f=440*Math.pow(2,(bassV.n-69+S.bass.tune/100)/12);bassV.src.forEach(o=>{if(o.frequency&&o.frequency.value>20)o.frequency.setTargetAtTime(o.type==='triangle'?f*2:f,ctx.currentTime,0.02);});}};
   holdToClear($('bClr'),700,()=>{pushUndo();S.bassPat[editPat]=[];save();renderBassLane();});
-  const setBassMode=m=>{bassMode=bassMode===m?null:m;$('bVel').classList.toggle('on',bassMode==='vel');$('bTn').classList.toggle('on',bassMode==='tune');$('secBass').classList.toggle('vMode',!!bassMode);};
-  $('bVel').onclick=()=>setBassMode('vel');$('bTn').onclick=()=>setBassMode('tune');
+  const setBassMode=m=>{bassMode=bassMode===m?null:m;$('bVel').classList.toggle('on',bassMode==='vel');$('bTn').classList.toggle('on',bassMode==='tune');$('bSh').classList.toggle('on',bassMode==='shift');
+    $('secBass').classList.toggle('vMode',!!bassMode);if(bassMode==='shift')bassPickNew=true;};
+  $('bVel').onclick=()=>setBassMode('vel');$('bTn').onclick=()=>setBassMode('tune');$('bSh').onclick=()=>setBassMode('shift');
+  $('bShift').oninput=e=>{pushUndo('bshift');const v=+e.target.value/100,pk=livePicks();
+    if(pk.length)pk.forEach(c=>{if(v)c.o=v;else delete c.o;});else S.bass.shift=v;save();showShift();renderBassLane();};
   /* steps: tap an empty step to put the last note there, tap a note to remove it, hold a note to change its note and length */
   const lane=$('bLane');
   for(let k=0;k<16;k++){const b=document.createElement('button');let tm=null,held=false;
     b.onpointerdown=e=>{e.preventDefault();held=false;clearTimeout(tm);const i=bassPage*16+k;
-      if(bassMode){held=true;(bassMode==='vel'?openBassVel:openBassTune)(i);return;}
+      if(bassMode){held=true;if(bassMode==='shift')pickBass(i);else (bassMode==='vel'?openBassVel:openBassTune)(i);return;}
       if(S.bassPat[editPat][i])tm=setTimeout(()=>{held=true;try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}bassEditStep(i);},450);};
     b.onpointerup=()=>{clearTimeout(tm);if(held)return;const i=bassPage*16+k,row=S.bassPat[editPat];pushUndo();
       if(row[i])row[i]=null;else{const n=bassLastN!=null?bassLastN:quantNote(bassLow()+S.bass.root);row[i]={n,l:1};
@@ -2285,7 +2299,18 @@ function buildBass(){
   renderBass();
 }
 /* bass velocity: the same VELOCITY window as the sequencer, one slider for the note on that step */
-let bassMode=null;/* 'vel' or 'tune': a tap on a note opens its window */
+let bassMode=null;/* 'vel' or 'tune': a tap on a note opens its window; 'shift': a tap picks it */
+/* SHIFT picks: with notes picked the SHIFT slider moves only them, otherwise every note. They stay picked until you pick
+   others: the first note tapped after turning SHIFT on starts a new pick, later taps add or remove; an empty step clears them */
+let bassPicks=new Set(),bassPickNew=false;
+const livePicks=()=>{const row=S.bassPat[editPat]||[];const live=[...bassPicks].filter(c=>row.includes(c));if(live.length!==bassPicks.size)bassPicks=new Set(live);return live;};
+function showShift(){const pk=livePicks(),v=pk.length?(pk[0].o||0):(S.bass.shift||0);$('bShift').value=Math.round(v*100);
+  $('oBShift').textContent=(v>0?'+':'')+(Math.round(v*100)/100).toFixed(2).replace(/\.?0+$/,'');$('lBShift').textContent=pk.length?'SHIFT '+pk.length:'SHIFT';$('lBShift').classList.toggle('pk',pk.length>0);}
+function pickBass(i){const c=S.bassPat[editPat][i];
+  if(!c){bassPicks.clear();bassPickNew=false;}
+  else if(bassPickNew&&!bassPicks.has(c)){bassPicks=new Set([c]);bassPickNew=false;}
+  else{bassPickNew=false;if(bassPicks.has(c))bassPicks.delete(c);else bassPicks.add(c);}
+  showShift();renderBassLane();try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}}
 function openBassVel(i){const c=S.bassPat[editPat][i];if(!c)return;
   const box=velPop('VELOCITY · BASS STEP '+(i%16+1)+(S.bassLen[editPat]>1?' BAR '+(Math.floor(i/16)+1):''));
   velSlider(box,noteName(c.n),COL.air,()=>c.v==null?100:c.v,v=>{if(v==null)delete c.v;else c.v=v;renderBassLane();});}
