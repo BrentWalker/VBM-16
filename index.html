@@ -472,7 +472,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.8">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.9">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -688,7 +688,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.8</div>
+    <div class="ver">VBM-16 · VERSION 0.9.9</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -972,7 +972,7 @@ function applyTrackFx(t){
   clearTimeout(n.eT);if(on('DLY')){if(!n.eOn){n.de.connect(n.out);n.eOn=true;}}else if(n.eOn)n.eT=setTimeout(()=>{if(!tfxOn(t,'DLY')&&n.eOn){try{n.de.disconnect(n.out);}catch(e){}n.eOn=false;}},8000);
   n.de.delayTime.setValueAtTime(Math.min(1.9,stepDur()*3),now);n.es.gain.setTargetAtTime(on('DLY')?a('DLY')/100*0.8:0,now,0.02);
 }
-function trigger(tr,pi,semi,t,live,vel){if(!bouncing&&S.tv[tr]&&S.tv[tr].z>1.5)wantHi(pi,S.tv[tr].z);
+function trigger(tr,pi,semi,t,live,vel){if(!bouncing)wantSharp(pi,true);
   const p=pads[pi];if(!p||!ctx)return null;
   /* secret ducker: this pad pushes down any track it is set to duck */
   if(S.duckBy)for(let d=0;d<5;d++)if(S.duckBy[d].includes(pi)&&d!==tr&&TN[d]&&TN[d].dk){const gn=TN[d].dk.gain,at=Math.max(t,ctx.currentTime);
@@ -2015,7 +2015,7 @@ function frameMode(){return hasPads()&&(view==='focus'||view===4);}
     else{T.x=Math.max(-1.5,Math.min(1.5,fg.x0+(e.clientX-fg.px)/c.w));T.y=Math.max(-1.5,Math.min(1.5,fg.y0+(e.clientY-fg.py)/c.h));}
   });
   const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
-    if(pts.size===0){if(fg&&fg.undo){save();renderTv();const t=fg.t,z=S.tv[t].z;if(z>1.5)S.patterns.forEach(P=>(P[t]||[]).forEach(c=>cellEvs(c).forEach(e=>wantHi(e.pad,z))));}fg=null;st.style.touchAction='pan-y';}
+    if(pts.size===0){if(fg&&fg.undo){save();renderTv();}fg=null;st.style.touchAction='pan-y';}
     else if(fg){const [p]=[...pts.values()],T=S.tv[fg.t];fg.px=p.x;fg.py=p.y;fg.x0=T.x;fg.y0=T.y;fg.d0=0;}};
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
 }
@@ -2915,15 +2915,38 @@ function slicePad(old,src,a,b){let np;
 /* a grab that could not reach the video keeps the pad's old pictures rather than blank ones */
 /* sharper frames for zoomed tracks: a pad played on a track framed past 1.5x gets its frames taken again at 2 to 2.5 times the detail.
    Only those pads, and only up to a memory budget, so iPhone Safari stays safe. Long pads already play the real video. */
-const HI_BUDGET=160e6;let hiBusy=new Set(),hiPend=0;
-const hiBytes=()=>pads.reduce((a,p)=>a+(p&&p.fres?p.frames.reduce((b,f)=>b+(f.width||0)*(f.height||0)*4,0):0),0);
-function wantHi(i,z){const p=pads[i];if(!p||z<=1.5||p.fps<10||hiBusy.has(i))return;const M=z>2.5?800:640;if((p.fres||FRAME_M)>=M)return;
+/* SHARP FRAMES. A pad keeps its pictures small (FRAME_M, 320 on the long side) until it plays; then its frames are grabbed
+   again from the video at the video window's size (SHARP_M, 720), one pad at a time. All sharp frames share one memory
+   budget: when it is full, the pad that played longest ago goes back to small first (pads not in any pattern before those
+   that are), so memory never grows past HI_BUDGET however many pads play */
+const SHARP_M=720,HI_BUDGET=160e6;let hiBusy=new Set(),hiPend=0,sharpQ=Promise.resolve();
+const frLong=p=>{const f=p&&p.frames&&p.frames[0];return f?Math.max(f.width||0,f.height||0):0;};
+const isSharp=p=>frLong(p)>FRAME_M+8;
+const frBytes=fr=>fr.reduce((b,f)=>b+(f.width||0)*(f.height||0)*4,0);
+const hiBytes=()=>{const seen=new Set();let n=0;pads.forEach(p=>{if(isSharp(p)&&!seen.has(p.frames)){seen.add(p.frames);n+=frBytes(p.frames);}});return n;};
+const usedPads=()=>{const u=new Set();S.patterns.forEach(P=>P.forEach(row=>row.forEach(c=>cellEvs(c).forEach(e=>u.add(e.pad)))));return u;};
+/* back to small, straight away: every pad sharing these frames (copies share them) gets the small ones */
+function shrinkPad(p){const old=p.frames,small=old.map(f=>{const w=f.width||1,h=f.height||1,k=FRAME_M/Math.max(w,h),c=document.createElement('canvas');
+    c.width=Math.max(2,Math.round(w*k));c.height=Math.max(2,Math.round(h*k));try{c.getContext('2d').drawImage(f,0,0,c.width,c.height);}catch(e){}return c;});
+  pads.forEach(q=>{if(q&&q.frames===old){q.frames=small;recCache.delete(q);}});old.forEach(f=>{try{f.close&&f.close();}catch(e){}});}
+/* make room for `add` bytes; pads played in the last 3 s are never shrunk */
+function freeFor(add,keep){const used=usedPads(),now=performance.now();
+  const list=[...new Set(pads.filter(p=>isSharp(p)&&p!==keep&&(!keep||p.frames!==keep.frames)))]
+    .sort((a,b)=>(used.has(pads.indexOf(a))-used.has(pads.indexOf(b)))||((a.lastHit||0)-(b.lastHit||0)));
+  while(hiBytes()+hiPend+add>HI_BUDGET&&list.length){const q=list.shift();if(now-(q.lastHit||0)<3000&&used.has(pads.indexOf(q)))break;shrinkPad(q);}
+  return hiBytes()+hiPend+add<=HI_BUDGET;}
+function wantSharp(i,hit){const p=pads[i];if(!p)return;if(hit)p.lastHit=performance.now();
+  if(isSharp(p)||hiBusy.has(i)||exporting)return;
   const src=sources.find(x=>x.id===p.srcId);if(!src||!src.video)return;
-  const [FW,FH]=frameSize(src.aspect,M),add=p.frames.length*FW*FH*4,was=p.fres?p.frames.reduce((b,f)=>b+(f.width||0)*(f.height||0)*4,0):0;
-  if(hiBytes()+hiPend+add-was>HI_BUDGET)return;
-  hiBusy.add(i);hiPend+=add;(async()=>{try{const fr=await grabFrames(src,p.start,p.len,p.slip,null,M);
-    if(pads[i]===p&&fr.length&&!fr.bad){const old=p.frames;p.frames=fr;p.fres=M;recCache.delete(p);if(!pads.some(q=>q&&q!==p&&q.frames===old))old.forEach(b=>{try{b.close&&b.close();}catch(e){}});/* copies share frames */}}
-    catch(e){}finally{hiBusy.delete(i);hiPend-=add;}})();}
+  const [FW,FH]=frameSize(src.aspect,SHARP_M),add=Math.max(1,Math.min(MAXF,Math.ceil(p.len*FPS)))*FW*FH*4;
+  if(!freeFor(add,p))return;
+  hiBusy.add(i);hiPend+=add;
+  sharpQ=sharpQ.then(async()=>{try{if(pads[i]!==p||exporting)return;const fr=await grabFrames(src,p.start,p.len,p.slip,null,SHARP_M);
+      if(pads[i]===p&&fr.length&&!fr.bad){const old=p.frames;pads.forEach(q=>{if(q&&q.frames===old){q.frames=fr;recCache.delete(q);}});old.forEach(b=>{try{b.close&&b.close();}catch(e){}});padsChanged();}
+      else fr.forEach(b=>{try{b.close&&b.close();}catch(e){}});}
+    catch(e){}finally{hiBusy.delete(i);hiPend-=add;}});}
+/* every pad a pattern plays, sharpened in the background (after a session opens, and before an export) */
+function sharpenUsed(){freeFor(0,null);usedPads().forEach(i=>wantSharp(i,false));return sharpQ;}
 function framesLater(np,src,i){if(!src)return;
   (async()=>{await src._gq;if(pads[i]!==np)return;
     let fr=await grabFrames(src,np.start,np.len,np.slip);if(fr.bad&&pads[i]===np)fr=await grabFrames(src,np.start,np.len,np.slip);
@@ -3549,7 +3572,7 @@ async function openFile(file){
         }
         curSrc=sources.length-1;
       }
-      $('empty').classList.add('hidden');renderAll();padsChanged();toast('Session loaded.');
+      $('empty').classList.add('hidden');renderAll();padsChanged();toast('Session loaded.');setTimeout(sharpenUsed,1500);
     }else{
       const files=[];z.forEach((path,f)=>{if(!f.dir&&/\.(wav|mp3|m4a|aif|aiff)$/i.test(path))files.push(f);});
       files.sort((a,b)=>a.name.localeCompare(b.name));
@@ -3675,7 +3698,7 @@ async function restoreAutosave(){
     const np=Array(NP).fill(null);
     for(let i=0;i<d.recs.length&&i<NP;i++)if(d.recs[i])np[i]=await padFromRecord(d.recs[i]);
     if(hasPads())return;
-    pads=np;if(d.name)$('sessName').value=d.name;$('empty').classList.add('hidden');renderAll();toast('Your last session is back.');
+    pads=np;if(d.name)$('sessName').value=d.name;$('empty').classList.add('hidden');renderAll();toast('Your last session is back.');setTimeout(sharpenUsed,2500);
     const ids=(await idb.get('vids'))||[];srcSeq=Math.max(srcSeq,...ids.map(Number).filter(isFinite),0);
     if(Array.isArray(d.refs))d.refs.forEach((r,i)=>{if(r!=null&&pads[i])pads[i]._pref=r;});
     waitVids=ids.slice();await loadSavedVids(true);
@@ -3707,6 +3730,7 @@ function pickMime(){
 function modal(txt,showVid,showSave,label){$('modal').classList.remove('hidden');$('mTxt').textContent=txt;$('mVid').classList.toggle('hidden',!showVid);$('mSave').classList.toggle('hidden',!showSave);$('mSave').textContent=label||'SAVE VIDEO';}
 async function exportClip(){
   initAudio();if(!hasPads()){modal('LOAD A VIDEO FIRST');return;}
+  if(usedPads().size&&[...usedPads()].some(i=>pads[i]&&!isSharp(pads[i]))){modal('SHARPENING VIDEO…',false,false);await sharpenUsed();}
   const mime=pickMime();
   if(mime===null||!cv.captureStream||!recDest){modal('THIS BROWSER CAN\'T RECORD VIDEO');return;}
   if(playing)stop();
