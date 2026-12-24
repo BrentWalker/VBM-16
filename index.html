@@ -3248,7 +3248,8 @@ function renderAll(){layoutStage();if(tfxEls.length)renderTfx();if(tvEls.length)
 let air=null,slowStage=false;
 function beam(t){if(!air)return;requestAnimationFrame(beam);if(t-(air.t||0)<30||air.ls===lastStage)return;air.t=t;air.ls=lastStage;if(air.width!==cv.width||air.height!==cv.height){air.width=cv.width;air.height=cv.height;}air.getContext('2d').drawImage(cv,0,0);}
 for(const e of['pointerdown','click'])$('bCast').addEventListener(e,x=>x.stopPropagation());
-BeatCast({app:'VBM-16',button:$('bCast'),bitrate:()=>UI.smooth?3e6:8e6,stream:{start(){air=document.createElement('canvas');air.width=cv.width;air.height=cv.height;const g=air.getContext('2d');g.drawImage(cv,0,0);const s=air.captureStream(30);requestAnimationFrame(beam);return s;},stop(){if(air)air.width=air.height=0;air=null;}}});
+if(!window.BeatCast)$('bCast').hidden=true;/* cast.js missing (a copy of the page on its own): no big screen, nothing else breaks */
+else BeatCast({app:'VBM-16',button:$('bCast'),bitrate:()=>UI.smooth?3e6:8e6,stream:{start(){air=document.createElement('canvas');air.width=cv.width;air.height=cv.height;const g=air.getContext('2d');g.drawImage(cv,0,0);const s=air.captureStream(30);requestAnimationFrame(beam);return s;},stop(){if(air)air.width=air.height=0;air=null;}}});
 
 /* ---------- controls ---------- */
 $('bPlay').onclick=()=>{playing?stop():start();};
