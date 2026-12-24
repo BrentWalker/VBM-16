@@ -263,6 +263,8 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .panel.min h3.grip{padding-left:14px!important}
 .panel.min>*:not(h3){display:none!important}
 .panel.tight{margin-top:8px;padding:8px 10px}
+/* BIG SCREEN: sends the video window to a computer */
+#bCast{margin-left:auto;width:44px;height:28px;padding:0;color:var(--air)}#bCast.on{color:var(--ink)}#bCast.wait{animation:castWait 1s ease-in-out infinite alternate}@keyframes castWait{to{background:var(--water);color:var(--ink)}}
 #vidBlock .transport{margin:0 0 10px}
 section.panel{scroll-margin-top:calc(var(--vbH,0px) + 8px)}
 /* title bar, video and transport stay locked at the top while the panels scroll under */
@@ -476,7 +478,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.10">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.11">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -490,7 +492,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
     <button id="bKill" class="kill" aria-label="Stop all sounds"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   </div>
 
-  <section class="panel tight" id="secVid"><h3>VIDEO</h3>
+  <section class="panel tight" id="secVid"><h3>VIDEO<button id="bCast" aria-label="Send the video to a big screen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-6M3 13a6 6 0 0 1 6 6M3 17a2 2 0 0 1 2 2"/></svg></button></h3>
   <div id="stage">
     <canvas id="cv" width="720" height="720"></canvas>
     <canvas id="ovc" aria-hidden="true"></canvas>
@@ -693,7 +695,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.10</div>
+    <div class="ver">VBM-16 · VERSION 0.9.11</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -712,6 +714,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div id="vHold"></div>
 <div id="toast" class="hidden"></div>
 
+<script src="cast.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
@@ -3231,6 +3234,13 @@ function renderPadPanel(){
   if(!slipBusy)$('pSlNote').textContent=!p?'':p.srcId==null||has?'':'NO VIDEO LOADED';
 }
 function renderAll(){layoutStage();if(tfxEls.length)renderTfx();if(tvEls.length)renderTv();renderTracks();renderSteps();renderPads();renderFx();renderPats();renderChain();renderTransport();renderPadPanel();if($('bsKeys').childElementCount)renderBass();}
+
+/* ---------- big screen ---------- */
+/* a copy of the video window goes to the page at brentwalker.github.io/MUM/screen, picture only. cast.js is shared with MUM */
+let air=null;
+function beam(t){if(!air)return;requestAnimationFrame(beam);if(t-(air.t||0)<30)return;air.t=t;if(air.width!==cv.width||air.height!==cv.height){air.width=cv.width;air.height=cv.height;}air.getContext('2d').drawImage(cv,0,0);}
+for(const e of['pointerdown','click'])$('bCast').addEventListener(e,x=>x.stopPropagation());
+BeatCast({app:'VBM-16',button:$('bCast'),stream:{start(){air=document.createElement('canvas');air.width=cv.width;air.height=cv.height;const g=air.getContext('2d');g.drawImage(cv,0,0);const s=air.captureStream(30);requestAnimationFrame(beam);return s;},stop(){if(air)air.width=air.height=0;air=null;}}});
 
 /* ---------- controls ---------- */
 $('bPlay').onclick=()=>{playing?stop():start();};
