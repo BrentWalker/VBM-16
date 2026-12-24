@@ -478,7 +478,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.11">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.12">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -695,10 +695,11 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.11</div>
+    <div class="ver">VBM-16 · VERSION 0.9.12</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
+    <div class="row"><button id="bSmooth">SMOOTH: OFF</button></div>
     <div class="row"><button id="bSaveSamp">SAVE SAMPLES</button><label class="btn">LOAD SAMPLES<input type="file" id="fSamp" accept="audio/*,.wav,.mp3,.m4a,.aif,.aiff,.zip" multiple hidden></label></div>
     <div class="row"><button id="bPurge">PURGE UNUSED</button><button id="bNewSess" class="danger">INIT (CLEAR)</button></div>
       <div class="row"><button id="swClose">CLOSE</button></div>
@@ -881,7 +882,7 @@ const playStep=()=>stepDur()*(fx.HALF?4/3:1);/* 1/2 button: tempo drops 25% whil
 function initAudio(){
   if(ctx){if(ctx.state!=='running')ctx.resume();return;}
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
-  buildGraph(new AC({latencyHint:'interactive'}));
+  buildGraph(new AC({latencyHint:UI.smooth?'playback':'interactive'}));/* SMOOTH: a bigger buffer, fewer dropouts on older phones */
   const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0);
   if(ctx.state!=='running')ctx.resume();
 }
@@ -1864,7 +1865,10 @@ function loop(){
   /* the video canvas: at most about 60 frames a second (120 Hz screens would draw it twice for nothing), and about 10 a second
      when nothing is playing, sounding or being touched, since the picture is not changing then */
   {const tn=performance.now(),busy=playing||exporting||tn-lastInput<1500||voices.some(l=>l.length)||(bassAll&&bassAll.length);
-    if(tn-lastStage<(busy?14:100))return;lastStage=tn;}
+    /* a phone that keeps missing frames while playing drops the window to 30 a second for the rest of the visit */
+    if(busy&&!exporting&&!slowStage){const dt=tn-(loop.t||tn);loop.t=tn;if(dt>0&&dt<250){loop.ema=(loop.ema||16)*0.9+dt*0.1;loop.slow=loop.ema>21?(loop.slow||0)+dt:0;if(loop.slow>2500)slowStage=true;}}else loop.t=tn;/* missing frames for 2.5 s */
+    const half=!exporting&&(UI.smooth||slowStage||air);
+    if(tn-lastStage<(busy?(half?31:14):100))return;lastStage=tn;}
   const W=cv.width,H=cv.height;
   g2.globalAlpha=1;
   if(fx.ECHO){g2.fillStyle='rgba(49,48,67,0.16)';g2.fillRect(0,0,W,H);g2.globalAlpha=0.5;}
@@ -2946,8 +2950,8 @@ function slicePad(old,src,a,b){let np;
 /* SHARP FRAMES. A pad keeps its pictures small (FRAME_M, 320 on the long side) until it plays; then its frames are grabbed
    again from the video at the video window's size (SHARP_M, 720), one pad at a time. All sharp frames share one memory
    budget: when it is full, the pad that played longest ago goes back to small first (pads not in any pattern before those
-   that are), so memory never grows past HI_BUDGET however many pads play */
-const SHARP_M=720,HI_BUDGET=160e6;let hiBusy=new Set(),hiPend=0,sharpQ=Promise.resolve();
+   that are), so memory never grows past the cap (hiCap) however many pads play */
+const SHARP_M=720,hiCap=()=>UI.smooth?60e6:160e6;let hiBusy=new Set(),hiPend=0,sharpQ=Promise.resolve();
 const frLong=p=>{const f=p&&p.frames&&p.frames[0];return f?Math.max(f.width||0,f.height||0):0;};
 const isSharp=p=>frLong(p)>FRAME_M+8;
 const frBytes=fr=>fr.reduce((b,f)=>b+(f.width||0)*(f.height||0)*4,0);
@@ -2957,12 +2961,16 @@ const usedPads=()=>{const u=new Set();S.patterns.forEach(P=>P.forEach(row=>row.f
 function shrinkPad(p){const old=p.frames,small=old.map(f=>{const w=f.width||1,h=f.height||1,k=FRAME_M/Math.max(w,h),c=document.createElement('canvas');
     c.width=Math.max(2,Math.round(w*k));c.height=Math.max(2,Math.round(h*k));try{c.getContext('2d').drawImage(f,0,0,c.width,c.height);}catch(e){}return c;});
   pads.forEach(q=>{if(q&&q.frames===old){q.frames=small;recCache.delete(q);}});old.forEach(f=>{try{f.close&&f.close();}catch(e){}});}
-/* make room for `add` bytes; pads played in the last 3 s are never shrunk */
-function freeFor(add,keep){const used=usedPads(),now=performance.now();
+/* make room for `add` bytes. Only pads no pattern plays, or that have not played for a minute, give their room up:
+   pads in use never trade places (that meant grabbing frames from the video over and over while playing, which starved
+   the sound on older phones). With the cap full, the extra pads just stay soft */
+function freeFor(add,keep){const used=usedPads(),now=performance.now(),cap=hiCap();
   const list=[...new Set(pads.filter(p=>isSharp(p)&&p!==keep&&(!keep||p.frames!==keep.frames)))]
+    .filter(p=>!used.has(pads.indexOf(p))||now-(p.lastHit||0)>60000)
     .sort((a,b)=>(used.has(pads.indexOf(a))-used.has(pads.indexOf(b)))||((a.lastHit||0)-(b.lastHit||0)));
-  while(hiBytes()+hiPend+add>HI_BUDGET&&list.length){const q=list.shift();if(now-(q.lastHit||0)<3000&&used.has(pads.indexOf(q)))break;shrinkPad(q);}
-  return hiBytes()+hiPend+add<=HI_BUDGET;}
+  while(hiBytes()+hiPend+add>cap&&list.length)shrinkPad(list.shift());
+  if(!add)while(hiBytes()>cap){const q=[...new Set(pads.filter(isSharp))].sort((a,b)=>(a.lastHit||0)-(b.lastHit||0))[0];if(!q)break;shrinkPad(q);}
+  return hiBytes()+hiPend+add<=cap;}
 function wantSharp(i,hit){const p=pads[i];if(!p)return;if(hit)p.lastHit=performance.now();
   if(isSharp(p)||hiBusy.has(i)||exporting)return;
   const src=sources.find(x=>x.id===p.srcId);if(!src||!src.video)return;
@@ -3237,13 +3245,18 @@ function renderAll(){layoutStage();if(tfxEls.length)renderTfx();if(tvEls.length)
 
 /* ---------- big screen ---------- */
 /* a copy of the video window goes to the page at brentwalker.github.io/MUM/screen, picture only. cast.js is shared with MUM */
-let air=null;
-function beam(t){if(!air)return;requestAnimationFrame(beam);if(t-(air.t||0)<30)return;air.t=t;if(air.width!==cv.width||air.height!==cv.height){air.width=cv.width;air.height=cv.height;}air.getContext('2d').drawImage(cv,0,0);}
+let air=null,slowStage=false;
+function beam(t){if(!air)return;requestAnimationFrame(beam);if(t-(air.t||0)<30||air.ls===lastStage)return;air.t=t;air.ls=lastStage;if(air.width!==cv.width||air.height!==cv.height){air.width=cv.width;air.height=cv.height;}air.getContext('2d').drawImage(cv,0,0);}
 for(const e of['pointerdown','click'])$('bCast').addEventListener(e,x=>x.stopPropagation());
-BeatCast({app:'VBM-16',button:$('bCast'),stream:{start(){air=document.createElement('canvas');air.width=cv.width;air.height=cv.height;const g=air.getContext('2d');g.drawImage(cv,0,0);const s=air.captureStream(30);requestAnimationFrame(beam);return s;},stop(){if(air)air.width=air.height=0;air=null;}}});
+BeatCast({app:'VBM-16',button:$('bCast'),bitrate:()=>UI.smooth?3e6:8e6,stream:{start(){air=document.createElement('canvas');air.width=cv.width;air.height=cv.height;const g=air.getContext('2d');g.drawImage(cv,0,0);const s=air.captureStream(30);requestAnimationFrame(beam);return s;},stop(){if(air)air.width=air.height=0;air=null;}}});
 
 /* ---------- controls ---------- */
 $('bPlay').onclick=()=>{playing?stop():start();};
+/* SMOOTH, for older phones: bigger audio buffer (pads answer a little later when tapped live; the sequencer keeps time),
+   video window at 30 a second, a smaller memory cap for sharp frames, a lighter big screen stream. Kept on this phone */
+const showSmooth=()=>{$('bSmooth').textContent='SMOOTH: '+(UI.smooth?'ON':'OFF');$('bSmooth').classList.toggle('on',!!UI.smooth);};showSmooth();
+$('bSmooth').onclick=()=>{UI.smooth=!UI.smooth;saveUI();showSmooth();const was=playing;if(was)stop();if(ctx){resetAudio();}freeFor(0,null);
+  toast(UI.smooth?'SMOOTH on: steadier sound, a little slower to tap.':'SMOOTH off.',1800);if(was)start();};
 $('snM1').onclick=()=>nudge(-1);$('snP1').onclick=()=>nudge(1);$('snV').onclick=()=>setStepMode('nudge');
 $('snVel').onclick=()=>setStepMode('vel');$('snErase').onclick=()=>setStepMode('erase');
 $('velDone').onclick=()=>$('velWin').classList.add('hidden');$('velWin').addEventListener('click',e=>{if(e.target.id==='velWin')$('velWin').classList.add('hidden');});
