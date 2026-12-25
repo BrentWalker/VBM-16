@@ -239,7 +239,11 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .lpRow .lpStep{font-size:9px;letter-spacing:.06em}
 #pickG{display:grid;gap:6px;margin:10px 0}
 #pickG button{height:40px;font-size:11px}
-#secPads .est{margin:0 0 8px}
+#secPads{position:relative}
+.keepSp{height:0;pointer-events:none}
+/* the status box floats over the banks so showing or hiding it never moves the page */
+#secPads .est{position:absolute;left:10px;right:10px;top:84px;z-index:6;margin:0;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+#secPads.min .est{display:none}
 #ptHead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #ptWave{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:10px;background:#313043;touch-action:none}
 .trimBar{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:10px;opacity:.9}
@@ -478,7 +482,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.13">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.14">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -695,7 +699,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.13</div>
+    <div class="ver">VBM-16 · VERSION 0.9.14</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -3896,7 +3900,18 @@ const panelsEl=$('panels');
 ['order','wideL','wideR'].forEach(k=>{if(Array.isArray(UI[k]))UI[k]=UI[k].filter(x=>x!=='secWave');});
 if(Array.isArray(UI.order))UI.order.forEach(id=>{const el=$(id);if(el&&el.parentNode===panelsEl)panelsEl.appendChild(el);});
 let pDrag=null;
-document.addEventListener('touchmove',e=>{if((pDrag&&pDrag.lifted)||(pd&&pd.armed))e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',e=>{if((pDrag&&pDrag.lifted)||(pd&&pd.armed)||(bDrag&&bDrag.lifted))e.preventDefault();},{passive:false});
+/* no automatic scrolling: when something gets shorter (a pad deleted, a box closing) the browser would pull the page down to fill the gap.
+   Instead the screen stays put and blank room is left at the bottom, which goes away as you scroll back up. */
+(()=>{const keep=(sc,host,win)=>{const sp=document.createElement('div');sp.className='keepSp';host.appendChild(sp);let y=0,h=0,H=0;
+    const top=()=>win?scrollY:sc.scrollTop,full=()=>win?document.documentElement.scrollHeight:sc.scrollHeight,max=()=>full()-(win?innerHeight:sc.clientHeight),
+      on=()=>win||document.body.classList.contains('wide'),
+      /* the page got shorter and the browser pulled it down: put the room back and go back to where it was */
+      check=()=>{if(host.lastElementChild!==sp)host.appendChild(sp);if(!on())return;const gap=y-max();
+        if(full()<H&&gap>0.5){h+=gap;sp.style.height=h+'px';if(win)window.scrollTo(0,y);else sc.scrollTop=y;}H=full();};
+    (win?window:sc).addEventListener('scroll',()=>{check();y=top();if(h){const cut=Math.min(h,max()-y);if(cut>0){h-=cut;sp.style.height=h+'px';}}H=full();},{passive:true});
+    const ro=new ResizeObserver(check);ro.observe(host);[...host.children].forEach(c=>ro.observe(c));document.querySelectorAll('section.panel').forEach(c=>ro.observe(c));H=full();};
+  keep(null,document.body,true);['colL','colR'].forEach(id=>keep($(id),$(id),false));})();
 document.querySelectorAll('section.panel[id]').forEach(sec=>{
   /* first open: every panel but VIDEO starts folded */
   sec.classList.toggle('min',sec.id in UI?!!UI[sec.id]:sec.id!=='secVid');
