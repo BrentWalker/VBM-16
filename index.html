@@ -151,6 +151,7 @@ button.hold.flash{background:var(--fire)!important;color:var(--ink)}
 .eqt span{font-size:11px;font-weight:700;white-space:nowrap}
 .eqt em{font-style:normal;font-size:9px;opacity:.6;white-space:nowrap}
 .eqk.cut span{color:var(--fire)} .eqk.boost span{color:var(--air)}
+.eqk.tmode .knob i{background:var(--fire)} .eqk.tmode b{color:var(--fire)}
 #secBass .row button.on{background:var(--air);color:var(--ink)}
 #secBass .val{flex:1.4;background:var(--purple)}
 .bkeys{position:relative;display:flex;gap:3px;height:96px;margin-top:8px;touch-action:none;-webkit-user-select:none;user-select:none}
@@ -482,7 +483,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.15">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.16">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -595,7 +596,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 
   <section class="panel" id="secGroove">
     <h3>GROOVE<i class="bStr" aria-hidden="true"><canvas id="bStrC"></canvas></i></h3>
-    <div class="ctl"><label>BPM</label><input type="range" id="gBpm" min="60" max="180" step="1" value="80"><output id="oBpm">80</output></div>
+    <div class="ctl"><label>BPM</label><input type="range" id="gBpm" min="40" max="240" step="1" value="80"><output id="oBpm">80</output></div>
     <div class="ctl"><label>SWING</label><input type="range" id="gSw" min="0" max="60" step="1" value="0"><output id="oSw">0%</output></div>
     <div class="row"><button id="gTap" class="tapB">TAP TEMPO</button><button id="gCount">COUNT IN</button></div>
   </section>
@@ -699,7 +700,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.15</div>
+    <div class="ver">VBM-16 · VERSION 0.9.16</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -794,13 +795,13 @@ const DUCK_PRE={tight:{depth:45,hold:0,rel:90},pump:{depth:85,hold:30,rel:260},b
 const fixDuck=()=>{S.duckBy=fit5(S.duckBy,()=>[]).map(x=>Array.isArray(x)?x:x==null?[]:[x]);
   S.duckCfg=fit5(S.duckCfg,()=>({preset:'pump',sync:null,...DUCK_PRE.pump}));};fixDuck();
 /* master: Loop Lock EQ (low shelf, mid bell, high shelf), subtle tape-style drive, glue bus compressor */
-const MST_DEF={lo:0,mi:0,hi:0,lof:150,mif:2500,hif:8000,drive:25,glue:35,pitch:0,pOut:[]};
+const MST_DEF={lo:0,mi:0,hi:0,lof:150,mif:2500,hif:8000,drive:25,glue:35,pitch:0,pOut:[],tempo:0};
 /* MASTER PITCH: moves the pitch up or down up to 12 semitones and keeps the timing. It sits where the tracks meet, before the performance FX
-   and MASTER FX, so tracks can be left out (pOut): those wait the same 35 ms through a plain delay and stay in time */
+   and MASTER FX, so tracks can be left out (pOut): those wait the same 2047 samples (about 43 ms) through a plain delay and stay in time */
 const PS_CODE=`/* VBM-16 master pitch shifter: a phase vocoder that moves the pitch and keeps the timing.
    2048 point frames, 4x overlap (hop 512); each bin's true frequency is measured from its phase step, moved by the ratio, and rebuilt. */
 class VbmPitch extends AudioWorkletProcessor{
-  static get parameterDescriptors(){return [{name:'ratio',defaultValue:1,minValue:0.25,maxValue:2,automationRate:'k-rate'}];}
+  static get parameterDescriptors(){return [{name:'ratio',defaultValue:1,minValue:0.25,maxValue:4,automationRate:'k-rate'}];}
   constructor(){super();const N=2048;this.N=N;this.os=4;this.hop=N/this.os;this.lat=N-this.hop;this.ch=[];
     this.win=new Float32Array(N);for(let k=0;k<N;k++)this.win[k]=0.5-0.5*Math.cos(2*Math.PI*k/N);
     /* FFT tables */
@@ -834,15 +835,17 @@ class VbmPitch extends AudioWorkletProcessor{
     for(let k=0;k<this.hop;k++)c.outF[k]=c.acc[k];
     c.acc.copyWithin(0,this.hop,this.hop+N);c.acc.fill(0,N,2*N);
     c.inF.copyWithin(0,this.hop);}
-  process(ins,outs,P){const inp=ins[0],out=outs[0],ratio=P.ratio[0];
+  process(ins,outs,P){const inp=ins[0],out=outs[0],ratio=P.ratio[0],mg=inp.length===1?Math.SQRT1_2:1;/* a mono track comes out on both sides at 0.71, like the centered panner does with it */
     for(let ci=0;ci<out.length;ci++){const x=inp[ci]||inp[0],y=out[ci];if(!this.ch[ci])this.ch[ci]=this.mk();const c=this.ch[ci];
       if(!x){y.fill(0);continue;}
-      for(let i=0;i<y.length;i++){c.inF[c.rov]=x[i];y[i]=c.outF[c.rov-this.lat];c.rov++;
+      for(let i=0;i<y.length;i++){c.inF[c.rov]=x[i];y[i]=c.outF[c.rov-this.lat]*mg;c.rov++;
         if(c.rov>=this.N){c.rov=this.lat;this.frame(c,ratio);}}}
     return true;}}
 registerProcessor('vbm-pitch',VbmPitch);
 `;
-let PSN=null;const psOn=()=>!!(PSN&&S.mst&&S.mst.pitch),psLat=()=>psOn()?1536/ctx.sampleRate:0;
+/* TEMPO (hold the PITCH knob): the steps and the chops speed up or slow down together and the shifter puts the key back */
+const tRate=()=>1+((S.mst&&S.mst.tempo)||0)/100;
+let PSN=null;const psOn=()=>!!(PSN&&S.mst&&(S.mst.pitch||S.mst.tempo)),PS_LAT=2047,/* the shifter's real delay in samples (measured with noise at every ratio) */psLat=()=>psOn()?PS_LAT/ctx.sampleRate:0;
 const fixMst=()=>{S.mst=Object.assign({},MST_DEF,S.mst||{});};fixMst();
 /* secret bass track (E): sound, octave, key and scale, scale lock, level, mute; one note row per pattern, {n: midi note, l: steps held} */
 const BASS_DEF={on:false,snd:'sub',oct:2,root:0,scale:'minor',quant:true,vol:80,tune:0,shift:0,keyFrom:null};/* shift: whole-track timing, in steps (-2 to 2) *//* tune: cents, to match samples that are a little sharp or flat */
@@ -931,7 +934,7 @@ function buildGraph(c,off){
     lb.type='lowshelf';lb.frequency.value=110;lb.gain.value=0;hb.type='highshelf';hb.frequency.value=6000;hb.gain.value=0;
     const dk=ctx.createGain(),pn=ctx.createStereoPanner(),pl=ctx.createOscillator(),pd=ctx.createGain();pd.gain.value=0;pl.frequency.value=0.5;pl.connect(pd);pd.connect(pn.pan);pl.start();
     /* PITCH sits first in every track, before its effects: straight through (dir), through the shifter (toPs) or around it through a matching delay (toDry) */
-    const dir=ctx.createGain(),toPs=ctx.createGain(),toDry=ctx.createGain(),dd=ctx.createDelay(0.2);toPs.gain.value=0;toDry.gain.value=0;dd.delayTime.value=1536/ctx.sampleRate;
+    const dir=ctx.createGain(),toPs=ctx.createGain(),toDry=ctx.createGain(),dd=ctx.createDelay(0.2);toPs.gain.value=0;toDry.gain.value=0;dd.delayTime.value=PS_LAT/ctx.sampleRate;
     g.connect(dir);dir.connect(lo);g.connect(toPs);g.connect(toDry);toDry.connect(dd);dd.connect(lo);
     lo.connect(hi);hi.connect(lb);lb.connect(hb);hb.connect(dr);dr.connect(out);out.connect(pn);pn.connect(dk);dk.connect(bus);
     dr.connect(es);es.connect(de);de.connect(ef);ef.connect(de);/* de joins out only while DLY is on, see applyTrackFx */dr.connect(vs);vs.connect(verb);
@@ -1000,6 +1003,7 @@ function trigger(tr,pi,semi,t,live,vel){if(!bouncing)wantSharp(pi,true);
   const src=ctx.createBufferSource();src.buffer=rev?p.rbuf:p.buf;
   let rate=Math.pow(2,(S.padSemi[pi]+(semi||0))/12);
   if(fx.OCT)rate*=0.5;/* OCT↓: an octave down, tape style (sound and picture play half as fast) */
+  if(tr!==4)rate*=tRate();/* TEMPO: chops (and their picture) keep up with the beat; the shifter keeps the key */
   src.playbackRate.setValueAtTime(rate,t);
   const vol=S.padVol[pi]*velGain(vel),fi=(S.padFi[pi]||0)/1000,fo=(S.padFo[pi]||0)/1000,dec=(S.padDecay[pi]||100)/100;
   const g=ctx.createGain();
@@ -2371,23 +2375,33 @@ function applyMst(){if(!MN||!ctx)return;const m=S.mst,t=ctx.currentTime;
   {const {mix}=driveAmt(m.drive);MN.drvOut.gain.setTargetAtTime(1+0.45*mix*mix,t,0.02);}
   /* PITCH: the shifter is only in the path while it is not at 0, so at 0 it costs nothing and adds no delay */
   if(PSN)routePitch();}
-/* each included track gets its own shifter while PITCH is not 0; left-out tracks go around through the matching delay; at 0 everything goes straight through */
+/* each track that needs it gets its own shifter while PITCH or TEMPO is not 0; left-out tracks go around through the matching delay; at 0 everything goes straight through */
 const psOffT=[];
-function routePitch(){if(!PSN||!TN.length)return;const t=ctx.currentTime,on=!!S.mst.pitch,out=S.mst.pOut||[],ratio=Math.pow(2,(S.mst.pitch||0)/12),set=(g,v)=>g.gain.setTargetAtTime(v,t,0.006);
-  TN.forEach((n,i)=>{const inc=on&&!out.includes(i);
+/* how far a track gets shifted: PITCH on the tracks it includes, times the TEMPO correction on every chop track (the bass is played, not stretched) */
+const trackShift=i=>{const p=S.mst.pitch&&!(S.mst.pOut||[]).includes(i)?Math.pow(2,S.mst.pitch/12):1;return p/(i===4?1:tRate());};
+function routePitch(){if(!PSN||!TN.length)return;const t=ctx.currentTime,on=!!(S.mst.pitch||S.mst.tempo),set=(g,v)=>g.gain.setTargetAtTime(v,t,0.006);
+  TN.forEach((n,i)=>{const ratio=trackShift(i),inc=on&&Math.abs(ratio-1)>1e-4;
     if(inc&&!n.ps){try{n.ps=new AudioWorkletNode(ctx,'vbm-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]});n.ps.connect(n.lo);}catch(e){n.ps=null;}}
     if(n.ps)n.ps.parameters.get('ratio').setValueAtTime(ratio,t);
     set(n.dir,on?0:1);set(n.toPs,inc&&n.ps?1:0);set(n.toDry,on&&!(inc&&n.ps)?1:0);
     clearTimeout(psOffT[i]);
     if(inc&&n.ps&&!n.psOn){n.toPs.connect(n.ps);n.psOn=true;}
-    else if(!inc&&n.psOn)psOffT[i]=setTimeout(()=>{if(n.psOn&&(!S.mst.pitch||(S.mst.pOut||[]).includes(i))){try{n.toPs.disconnect(n.ps);}catch(e){}n.psOn=false;}},120);});}
+    else if(!inc&&n.psOn)psOffT[i]=setTimeout(()=>{if(n.psOn&&Math.abs(trackShift(i)-1)<=1e-4){try{n.toPs.disconnect(n.ps);}catch(e){}n.psOn=false;}},120);});}
 function renderMst(){document.querySelectorAll('#secMst .eqk').forEach(el=>{const k=el.dataset.k,v=S.mst[k]||0,eq=k in MEQ,R=eq?MEQ[k].r:100;
-  if(k==='pitch'){el.querySelector('span').textContent=(v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+' st';/* always 2 decimals, so st never moves */const po=S.mst.pOut||[];el.querySelector('em').textContent=po.length?'NOT '+po.map(i=>TL[i]).join(' '):'ALL';el.classList.toggle('cut',v<0);el.classList.toggle('boost',v>0);el.querySelector('i').style.transform='rotate('+(v/12*135)+'deg)';/* 0 points straight up */return;}
+  if(k==='pitch'&&UI.tk){const tv=S.mst.tempo||0,pv=S.mst.pitch||0;el.classList.add('tmode');el.querySelector('b').textContent='TEMPO';
+    el.querySelector('span').textContent=(tv>0?'+':tv<0?'-':'')+Math.abs(tv).toFixed(1)+' %';
+    el.querySelector('em').textContent=pv?'P '+(pv>0?'+':'-')+Math.abs(pv)+' st':'KEY LOCK';/* shows when PITCH is also on */
+    el.classList.toggle('cut',tv<0);el.classList.toggle('boost',tv>0);el.querySelector('i').style.transform='rotate('+(tv/50*135)+'deg)';return;}
+  if(k==='pitch'){el.classList.remove('tmode');el.querySelector('b').textContent='PITCH';const tv=S.mst.tempo||0;el.querySelector('span').textContent=(v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+' st';/* always 2 decimals, so st never moves */const po=S.mst.pOut||[];el.querySelector('em').textContent=(po.length?'NOT '+po.map(i=>TL[i]).join(' '):'ALL')+(tv?' T '+(tv>0?'+':'-')+Math.abs(tv)+'%':'');/* shows when TEMPO is also on */el.classList.toggle('cut',v<0);el.classList.toggle('boost',v>0);el.querySelector('i').style.transform='rotate('+(v/12*135)+'deg)';/* 0 points straight up */return;}
   el.querySelector('span').textContent=eq?(v>0?'+':v<0?'-':'')+Math.abs(v).toFixed(2)+' dB':v+'%';/* fixed 2 decimals like PITCH, so dB never moves */
   if(eq)el.querySelector('em').textContent=fmtHz(S.mst[k+'f']);
   el.classList.toggle('cut',eq&&v<0);el.classList.toggle('boost',eq&&v>0);
   el.querySelector('i').style.transform='rotate('+(eq?v/R*135:(v/100*270-135))+'deg)';});}
-function mstSet(k,v){if(k==='pitch'){v=Math.max(-12,Math.min(12,v));const w=Math.round(v);if(Math.abs(v-w)<0.12)v=w;/* whole semitones are a little sticky */v=Math.round(v*20)/20;if(Math.abs(v)<0.025)v=0;}
+let tBase=0;/* the BPM at TEMPO 0, caught when a drag starts so rounding never drifts */
+function mstSet(k,v){if(k==='tempo'){const base=tBase||S.bpm/tRate();v=Math.round(Math.max(-50,Math.min(50,v))*2)/2;if(Math.abs(v)<0.25)v=0;
+    v=Math.max((40/base-1)*100,Math.min((240/base-1)*100,v));/* stops where the BPM would leave 40 to 240 */
+    if(S.mst.tempo===v)return;S.mst.tempo=v;setBpm(Math.round(base*(1+v/100)*10)/10);applyMst();renderMst();save();return;}
+  if(k==='pitch'){v=Math.max(-12,Math.min(12,v));const w=Math.round(v);if(Math.abs(v-w)<0.12)v=w;/* whole semitones are a little sticky */v=Math.round(v*20)/20;if(Math.abs(v)<0.025)v=0;}
   else if(k in MEQ){const R=MEQ[k].r;v=Math.round(Math.max(-R,Math.min(R,v))*2)/2;if(Math.abs(v)<0.25)v=0;}
   else v=Math.round(Math.max(0,Math.min(100,v)));
   if(S.mst[k]===v)return;S.mst[k]=v;applyMst();renderMst();save();}
@@ -2400,14 +2414,18 @@ function openPitchTracks(){const box=$('pitchTr');box.innerHTML='';
 function buildMst(){
   /* drag up or down on a knob (160 px is the full range), double tap resets, hold an EQ knob to pick its frequency */
   document.querySelectorAll('#secMst .eqk').forEach(el=>{const k=el.dataset.k,eq=k in MEQ;let y0=0,v0=0,id=null,lastTap=0,holdT=null;
-    el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id);}catch(_){}y0=e.clientY;v0=S.mst[k];
-      const now=performance.now();if(now-lastTap<300){mstSet(k,eq?0:MST_DEF[k]);/* PITCH resets to 0 */id=null;lastTap=0;return;}lastTap=now;
-      clearTimeout(holdT);if(k==='pitch'&&e.target.closest('.eqt'))holdT=setTimeout(()=>{id=null;lastTap=0;try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}openPitchTracks();},480);
+    let kk=k;
+    el.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id);}catch(_){}y0=e.clientY;kk=k==='pitch'&&UI.tk?'tempo':k;v0=S.mst[kk]||0;tBase=S.bpm/tRate();
+      const now=performance.now();if(now-lastTap<300){mstSet(kk,eq?0:MST_DEF[kk]);/* PITCH and TEMPO reset to 0 */id=null;lastTap=0;return;}lastTap=now;
+      clearTimeout(holdT);
+      /* hold the PITCH knob itself: it flips to TEMPO and back */
+      if(k==='pitch'&&e.target.closest('.knob'))holdT=setTimeout(()=>{id=null;lastTap=0;try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}UI.tk=!UI.tk;saveUI();renderMst();toast(UI.tk?'TEMPO, KEY LOCKED':'PITCH',900);},480);
+      else if(k==='pitch'&&!UI.tk&&e.target.closest('.eqt'))holdT=setTimeout(()=>{id=null;lastTap=0;try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}openPitchTracks();},480);
       else if(eq)holdT=setTimeout(()=>{id=null;lastTap=0;try{navigator.vibrate&&navigator.vibrate(10);}catch(_){}
         openPick(({lo:'LOW',mi:'MID',hi:'HIGH'})[k]+' FREQUENCY',MEQ[k].ch.map(f=>[fmtHz(f),()=>{S.mst[k+'f']=f;applyMst();renderMst();save();}]));},480);});
     el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(Math.abs(e.clientY-y0)>6)clearTimeout(holdT);
-      mstSet(k,v0+(y0-e.clientY)/(k==='pitch'?320:160)*(k==='pitch'?12:eq?2*MEQ[k].r:100));});
-    const up=()=>{clearTimeout(holdT);id=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
+      mstSet(kk,v0+(y0-e.clientY)/(k==='pitch'?320:160)*(kk==='tempo'?50:k==='pitch'?12:eq?2*MEQ[k].r:100));});
+    const up=()=>{clearTimeout(holdT);id=null;tBase=0;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
   renderMst();}
 /* M buttons: tap mutes or unmutes that track. Hold one to SOLO it (every other track muted); tap (or hold) the S again to put
    every mute back the way it was. Holding another M while soloed moves the solo there */
@@ -3013,7 +3031,7 @@ function trimLoopStop(){clearTimeout(tLoopT);tLoopT=null;if(ctx&&tLoopPad>=0)for
 function trimLoopGo(){if(!trim||!pads[trim.pad]){trimLoopStop();return;}const i=trim.pad;
   if(ctx)for(const list of voices)for(const o of list.slice())if(o.pad===i)release(o,ctx.currentTime,0.006);
   tLoopPad=i;playTrim();const p=pads[i];if(!p){trimLoopStop();return;}
-  const rate=Math.pow(2,(S.padSemi[i]||0)/12)*(fx.OCT?0.5:1),dur=Math.max(0.05,p.len*((S.padDecay[i]||100)/100)/rate);
+  const rate=Math.pow(2,(S.padSemi[i]||0)/12)*(fx.OCT?0.5:1)*tRate(),dur=Math.max(0.05,p.len*((S.padDecay[i]||100)/100)/rate);
   tLoopT=setTimeout(trimLoopGo,dur*1000);}
 function playTrim(){if(!trim||!pads[trim.pad])return;initAudio();const i=trim.pad;
   clearTimeout(commitT);commitT=null;trimCommit();
@@ -3291,7 +3309,7 @@ $('bKeys').onclick=()=>{keys=!keys;renderPads();renderTransport();renderChords()
 $('bView').onclick=()=>{view=view==='mix'?'focus':view==='focus'?1:view===1?4:view===4?'rand':'mix';if(view==='rand')randView(true);UI.view=view;saveUI();renderTransport();
   toast(view==='mix'?'MIX: every sound that is playing gets its own piece of the screen.':view==='focus'?'FOCUS: video follows the selected track ('+TL[selTrack]+').':view===1?'LATEST: only the most recent hit.':view===4?'TRACKS: one quarter per track.':'RANDOM: jumps between the views on the beat.',1800);};
 
-const setBpm=v=>{S.bpm=Math.max(60,Math.min(180,v));save();for(let t=0;t<5;t++)applyTrackFx(t);renderTransport();drawTrim();if(ctx&&fx.ECHO)dly.delayTime.setValueAtTime(Math.min(1.9,stepDur()*3),ctx.currentTime);};
+const setBpm=v=>{S.bpm=Math.round(Math.max(40,Math.min(240,v))*10)/10;save();for(let t=0;t<5;t++)applyTrackFx(t);renderTransport();drawTrim();if(ctx&&fx.ECHO)dly.delayTime.setValueAtTime(Math.min(1.9,stepDur()*3),ctx.currentTime);};
 $('bpmDn').onclick=()=>setBpm(S.bpm-1);$('bpmUp').onclick=()=>setBpm(S.bpm+1);
 $('gBpm').oninput=e=>setBpm(+e.target.value);
 /* TAP TEMPO: tap the BPM number (or TAP TEMPO in GROOVE) on the beat; it averages your last taps */
@@ -3679,6 +3697,7 @@ function clearEverything(){
   S.bass={...BASS_DEF};S.bassPat=null;S.bassLen=null;fixBass();bassPage=0;bassLastN=null;
   S.trackFx=null;S.trackFxOn=null;S.trackFxAmt=null;fixTrackFx();S.duckBy=null;S.duckCfg=null;fixDuck();S.rnd=null;fixRnd();if(favOpen)favEnd();
   for(let t=0;t<5;t++)applyTrackFx(t);renderTfx();
+  if(S.mst.tempo)setBpm(S.bpm/tRate());/* TEMPO goes back to 0, so the BPM goes back too */
   S.mst={...MST_DEF};applyMst();renderMst();
   muted.fill(false);solo=null;renderTracks();renderBass();
   /* every panel folds for a clean start, except VIDEO, which holds the import screen */
