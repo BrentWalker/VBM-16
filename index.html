@@ -483,7 +483,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
 <div class="cols"><div id="colL">
 <div id="vidBlock">
   <header>
-    <span class="forge" data-v="0.9.17">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
+    <span class="forge" data-v="0.9.18">VBM-16</span><button class="hic" id="bDisk" aria-label="Save and open"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg></button><label class="btn hic" aria-label="Add video"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.2l5-3v9.6l-5-3"/><path d="M9 9.5v5M6.5 12h5"/></svg><input type="file" accept="video/*" class="fIn" hidden></label>
     <button class="ur" id="bUndo">↶</button><button class="ur" id="bRedo">↷</button><button id="bExp">EXPORT</button>
   </header>
 
@@ -700,7 +700,7 @@ a.guide i{flex:none;font-style:normal;width:24px;height:24px;border-radius:50%;b
   <div class="mbox sw">
     <div class="swT"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h7V4"/><rect x="7.5" y="13" width="9" height="7" rx="1"/></svg><span>SESSION</span></div>
     <a class="guide" href="https://brentwalker.github.io/VBM-16/manual.html" target="_blank" rel="noopener"><i>?</i><span>Getting started guide</span></a>
-    <div class="ver">VBM-16 · VERSION 0.9.17</div>
+    <div class="ver">VBM-16 · VERSION 0.9.18</div>
     <div class="row"><input id="sessName" class="txt" value="My session" maxlength="40" aria-label="Session name"></div>
     <div class="row"><button id="bSaveSess" class="hl">SAVE SESSION</button><label class="btn">OPEN<input type="file" id="fOpen" accept=".zip,.json,application/zip,application/json" hidden></label></div>
     <div class="row"><button id="bInclV">INCLUDE VIDEOS: ON</button></div>
@@ -1285,38 +1285,35 @@ const NOTE=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const noteName=m=>NOTE[((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
 function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}}
   for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const ur=re[i+k],ui=im[i+k],vr=re[i+k+len/2]*cr-im[i+k+len/2]*ci,vi=re[i+k+len/2]*ci+im[i+k+len/2]*cr;re[i+k]=ur+vr;im[i+k]=ui+vi;re[i+k+len/2]=ur-vr;im[i+k+len/2]=ui-vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}}
-/* Krumhansl key profiles against a chromagram of the whole clip */
-/* key reading in two steps: chromaOf() listens and counts the 12 notes, keyFromChroma() matches that to a key */
+/* The same key reader as MUM, in two steps. chromaOf() finds the notes that stand out, works out how far the sound sits from
+   standard tuning (beats off old records usually do), and counts the 12 notes: 0 to 11 are all of them, 12 to 23 only the bass.
+   keyFromChroma() matches that to a key */
+const level=a=>{const m=a.reduce((x,y)=>x+y)/12,s=Math.hypot(...a.map(v=>v-m))||1;return a.map(v=>(v-m)/s);};
+const WEIGH=[[1,0,.55,0,.75,.5,0,.85,0,.5,0,.4],[1,0,.5,.75,0,.55,0,.85,.4,0,.5,.1]].map(level); // major, minor
 function readKey(m,sr){const c=chromaOf(m,sr);return c?keyFromChroma(c):null;}
 function chromaOf(m,sr){
-  /* a long window (about 0.37 s) so neighbouring low notes, like D and C# around 140 Hz, land in different bins;
-     material shorter than one window (a short chop) is repeated to fill it */
-  const N=16384,hop=4096;if(!m||m.length<sr*0.05)return null;
-  if(m.length<N){const t=new Float32Array(N);for(let i=0;i<N;i++)t[i]=m[i%m.length];m=t;}
-  const nF=Math.floor((m.length-N)/hop)+1,maxF=Math.min(300,nF);
-  const step=Math.max(1,Math.floor(nF/maxF)),chroma=new Float64Array(12),win=new Float32Array(N);
-  for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
-  /* harmonic summation: each note (C2 to C6) scores its own partials, so overtones do not fake extra notes */
-  const re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(N/2),HW=[1,0.6,0.4,0.3,0.25];
-  const binOf=f=>Math.round(f*N/sr);
-  for(let fr=0;fr<maxF;fr++){const o=fr*step*hop;let e=0;for(let i=0;i<N;i++){const x=m[o+i]*win[i];re[i]=x;im[i]=0;e+=x*x;}if(e<1e-4)continue;fft(re,im);
-    for(let k=0;k<N/2;k++)mag[k]=Math.sqrt(Math.hypot(re[k],im[k]));
-    const sal=new Float32Array(49);let mx=0;
-    for(let q=0;q<49;q++){const f0=440*Math.pow(2,(36+q-69)/12);let sc=0;
-      for(let h=0;h<HW.length;h++){const kb=binOf(f0*(h+1));if(kb>=N/2-1)break;sc+=HW[h]*Math.max(mag[kb-1]||0,mag[kb],mag[kb+1]);}
-      sal[q]=sc;if(sc>mx)mx=sc;}
-    /* keep only the stronger notes in each frame (peaks), then fold into pitch classes */
-    for(let q=0;q<49;q++){const v=sal[q];if(v>0.35*mx&&v>=(sal[q-1]||0)&&v>=(sal[q+1]||0))chroma[(36+q)%12]+=v/mx;}
-  }
-  return chroma;
+  if(!m||m.length<sr*0.05)return null;
+  const N=8192;if(m.length<N*4){const t=new Float32Array(N*4);for(let i=0;i<t.length;i++)t[i]=m[i%m.length];m=t;} // a short chop is repeated to fill one window
+  const n=Math.floor(m.length/4),x=new Float32Array(n),P=[],W=[];for(let i=0,j=0;i<n;i++,j+=4)x[i]=(m[j]+m[j+1]+m[j+2]+m[j+3])/4;
+  const F=Math.min(240,Math.floor((n-N)/1024)+1),re=new Float32Array(N),im=new Float32Array(N),mag=new Float32Array(1400);
+  for(let q=0;q<F;q++){const at=F>1?Math.floor(q*(n-N)/(F-1)):0,from=W.length;let e=0,top=0,sum=0;
+    for(let i=0;i<N;i++){const v=x[at+i]*(.5-.5*Math.cos(2*Math.PI*i/N));re[i]=v;im[i]=0;e+=v*v;}if(e<1e-3)continue;
+    fft(re,im);for(let k=30;k<1400;k++){mag[k]=Math.hypot(re[k],im[k]);if(mag[k]>top)top=mag[k];}
+    for(let k=32;k<1390;k++){const b=mag[k];if(b<top*.02||b<mag[k-1]||b<mag[k+1]||b<mag[k-2]||b<mag[k+2])continue;
+      const a=Math.log(mag[k-1]+1e-9),z=Math.log(mag[k+1]+1e-9),d=.5*(a-z)/(a-2*Math.log(b)+z);P.push(69+12*Math.log2((k+d)*sr/4/N/440));W.push(Math.sqrt(b));sum+=Math.sqrt(b);}
+    for(let i=from;i<W.length;i++)W[i]/=sum;}
+  if(!P.length)return null;
+  let a=0,b=0;P.forEach((p,i)=>{if(p>45){a+=W[i]*Math.cos(2*Math.PI*p);b+=W[i]*Math.sin(2*Math.PI*p);}});
+  const off=Math.atan2(b,a)/2/Math.PI,c=new Float64Array(24);
+  P.forEach((p,i)=>{const q=Math.round(p-off),w=W[i]*Math.exp(-.5*((p-off-q)/.14)**2),k=(q%12+12)%12;c[k]+=w;if(p>=30&&p<55)c[12+k]+=w;});
+  return c;
 }
-function keyFromChroma(chroma){
-  const MAJ=[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],MIN=[6.33,2.68,3.52,5.38,2.60,3.53,2.54,4.75,3.98,2.69,3.34,3.17];
-  const corr=(a,b)=>{const ma=a.reduce((x,y)=>x+y)/12,mb=b.reduce((x,y)=>x+y)/12;let n=0,da=0,db=0;for(let i=0;i<12;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2;}return n/Math.sqrt(da*db||1);};
-  const res=[];for(let r=0;r<12;r++){const c=[...chroma.slice(r),...chroma.slice(0,r)];res.push({root:r,mode:'major',c:corr(c,MAJ)},{root:r,mode:'minor',c:corr(c,MIN)});}
-  res.sort((a,b)=>b.c-a.c);if(!(res[0].c>0))return null;
-  const gap=res[0].c-res[1].c,conf=res[0].c>0.75&&gap>0.05?'strong':res[0].c>0.55?'likely':'weak';
-  return {root:res[0].root,mode:res[0].mode,conf,name:NOTE[res[0].root]+(res[0].mode==='minor'?'m':''),long:NOTE[res[0].root]+' '+res[0].mode,alt:NOTE[res[1].root]+' '+res[1].mode};
+function keyFromChroma(c){
+  const v=level([...c.slice(0,12)]),low=c.slice(12),lows=low.reduce((p,q)=>p+q)||1,res=[];
+  for(let k=0;k<24;k++){const m=k>11?1:0,root=k%12;let fit=0;for(let i=0;i<12;i++)fit+=v[(root+i)%12]*WEIGH[m][i];res.push({root,mode:m?'minor':'major',fit,c:fit+.12*m+.8*low[root]/lows});}
+  res.sort((a,b)=>b.c-a.c);const[k,k2]=res;if(!(k.fit>0))return null;
+  const gap=k.c-k2.c,conf=k.fit>0.6&&gap>0.1?'strong':k.fit>0.4?'likely':'weak';
+  return {root:k.root,mode:k.mode,conf,name:NOTE[k.root]+(k.mode==='minor'?'m':''),long:NOTE[k.root]+' '+k.mode,alt:NOTE[k2.root]+' '+k2.mode};
 }
 /* main pitch of a chop (autocorrelation); null when it is not clearly pitched, like most drums */
 function readNote(buf){
@@ -2166,14 +2163,14 @@ function bassDetect(from){
   if(typeof from==='string'){const b=+from.slice(1);for(let pi=b*16;pi<b*16+16;pi++)if(pads[pi])add(pi,Math.round(S.padSemi[pi]||0));}
   else S.patterns.forEach(P=>(P[from]||[]).forEach(c=>cellEvs(c).forEach(e=>{if(pads[e.pad])add(e.pad,Math.round((S.padSemi[e.pad]||0)+(e.semi||0)));})));
   if(!groups.size)return null;
-  const tot=new Float64Array(12);let any=false,top=null,topN=0;
+  const tot=new Float64Array(24);let any=false,top=null,topN=0;
   for(const [sh,g] of groups){const list=[...g].sort((a,b)=>b[1]-a[1]);const sr=pads[list[0][0]].buf.sampleRate;
     for(const [pi,c] of list)if(pads[pi].srcKey&&c>topN){topN=c;top={pi,sh};}
     if(!top&&list[0][1]>0)top={pi:list[0][0],sh};
     const parts=[];let n=0;for(const [pi,c] of list){const m=mono(pads[pi].buf);for(let k=0;k<Math.min(c,4)&&n<sr*40;k++){parts.push(m);n+=m.length;}}
     const all=new Float32Array(n);let o=0;parts.forEach(m=>{all.set(m.subarray(0,Math.min(m.length,n-o)),o);o+=m.length;});
     let ch=null;try{ch=chromaOf(all,sr);}catch(e){}if(!ch)continue;any=true;
-    for(let pc=0;pc<12;pc++)tot[(((pc+sh)%12)+12)%12]+=ch[pc];}
+    for(let pc=0;pc<12;pc++){const to=(((pc+sh)%12)+12)%12;tot[to]+=ch[pc];tot[12+to]+=ch[12+pc];}}
   let k=null;if(any)try{k=keyFromChroma(tot);}catch(e){}
   /* the video's key, moved by the main pad's pitch: used when the chops are not enough to read, and to settle
      relative keys (F major and D minor are the same notes), so the bass agrees with PAD EDIT */
